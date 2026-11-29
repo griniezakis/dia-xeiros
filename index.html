@@ -138,8 +138,378 @@
 
   <!-- Toast Notification Container (Replaces alert()) -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+  
 
-  <!-- Στάδια Τεχνικής -->
+  <!-- ===================================================================== -->
+<!-- ΔΕΣ ΤΗΝ ΕΙΚΟΝΑ ΣΤΟΝ ΤΟΙΧΟ ΣΟΥ                                           -->
+<!-- Αυτόνομη προσθήκη: το παράθυρο και ο κώδικάς του είναι σε αυτό το μπλοκ. -->
+<!-- Για να την αφαιρέσεις, σβήσε όλο το μπλοκ ως το σχόλιο «Παράθυρο: στάδια τεχνικής». -->
+<!-- ===================================================================== -->
+<div id="wall-modal" onclick="if (event.target === this) closeWallView()" class="fixed inset-0 z-[97] hidden bg-black/80 flex items-center justify-center p-3 sm:p-4">
+  <div class="bg-byz-parchment border-2 border-byz-gold rounded-2xl shadow-2xl w-full max-w-4xl max-h-[94vh] flex flex-col overflow-hidden">
+    <div class="flex items-center justify-between bg-byz-porphyry text-byz-parchment px-5 py-4 border-b border-byz-gold shrink-0">
+      <span class="font-sans text-xs font-extrabold uppercase tracking-widest text-byz-goldLight"><i class="fa-solid fa-image mr-2"></i> Δες την εικόνα στον τοίχο σου</span>
+      <button type="button" onclick="closeWallView()" class="w-9 h-9 rounded-lg border border-byz-gold/60 hover:bg-byz-crimson transition cursor-pointer" aria-label="Κλείσιμο"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <div class="overflow-y-auto flex-1 p-4 sm:p-6 space-y-4 font-sans">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 id="wall-title" class="font-display font-bold text-2xl text-byz-crimson"></h3>
+        <span id="wall-size" class="text-xs font-bold text-byz-goldDark"></span>
+      </div>
+
+      <div id="wall-step1" class="bg-byz-vellum/80 border border-byz-gold/50 rounded-xl p-5 space-y-3 text-center">
+        <p class="text-sm text-byz-ink leading-relaxed">Βγάλε μια φωτογραφία του τοίχου όπου θα ήθελες την εικόνα. Αν φαίνεται και μια πόρτα ή ένα έπιπλο, θα βρούμε πιο εύκολα το σωστό μέγεθος.</p>
+        <label class="inline-flex items-center gap-2 bg-byz-crimson text-byz-parchment border border-byz-gold px-5 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider hover:bg-byz-porphyry transition cursor-pointer">
+          <i class="fa-solid fa-camera text-byz-goldLight"></i> Διάλεξε φωτογραφία
+          <input type="file" accept="image/*" class="hidden" onchange="wallLoadPhoto(event)">
+        </label>
+        <p class="text-[11px] text-byz-umber">Η φωτογραφία δεν ανεβαίνει πουθενά. Μένει στη συσκευή σου.</p>
+      </div>
+
+      <div id="wall-editor" class="hidden space-y-3">
+        <div class="bg-black/5 rounded-xl overflow-hidden border border-byz-gold/50">
+          <canvas id="wall-canvas" class="cursor-move" style="display:block;margin:0 auto;max-width:100%;max-height:62vh;width:auto;height:auto;touch-action:none"></canvas>
+        </div>
+        <p id="wall-warn" class="hidden text-xs font-bold text-byz-crimson"></p>
+
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div class="bg-byz-vellum/80 border border-byz-gold/50 rounded-xl p-4 space-y-2">
+            <p class="text-xs font-extrabold uppercase tracking-wider text-byz-crimson">2. Ρύθμισε το μέγεθος</p>
+            <p class="text-xs text-byz-umber leading-relaxed">Σύρε τις δύο χρυσές κουκκίδες στην αρχή και στο τέλος ενός αντικειμένου που ξέρεις πόσο είναι, π.χ. στο ύψος μιας πόρτας. Μετά διάλεξε τι είναι.</p>
+            <select id="wall-ref" onchange="wallPreset()" class="w-full px-3 py-2 bg-white border border-byz-gold/60 rounded-lg text-xs font-semibold text-byz-ink">
+              <option value="210">Πόρτα (ύψος περίπου 210 εκ.)</option>
+              <option value="29.7">Φύλλο Α4 (μεγάλη πλευρά 29,7 εκ.)</option>
+              <option value="0">Άλλο αντικείμενο (γράψε το μήκος)</option>
+            </select>
+            <div class="flex items-center gap-2 text-xs font-semibold text-byz-ink">
+              <input id="wall-ref-cm" type="number" min="1" max="2000" step="0.1" value="210" oninput="wallRefInput()" class="w-28 px-3 py-2 bg-white border border-byz-gold/60 rounded-lg">
+              <span>εκ. ανάμεσα στις κουκκίδες</span>
+            </div>
+          </div>
+
+          <div class="bg-byz-vellum/80 border border-byz-gold/50 rounded-xl p-4 space-y-2">
+            <p class="text-xs font-extrabold uppercase tracking-wider text-byz-crimson">3. Βάλε την εικόνα στη θέση της</p>
+            <p class="text-xs text-byz-umber leading-relaxed">Σύρε την εικόνα με το δάχτυλο ή το ποντίκι, ή άγγιξε το σημείο που τη θέλεις.</p>
+            <label class="flex items-center gap-2 text-xs font-semibold text-byz-ink cursor-pointer">
+              <input id="wall-show-ruler" type="checkbox" checked onchange="wallRedraw()" class="accent-byz-crimson"> Δείξε τον χάρακα (τις κουκκίδες)
+            </label>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="wallDownload()" class="flex-1 min-w-[10rem] bg-byz-crimson text-byz-parchment border border-byz-gold py-2.5 px-4 rounded-xl text-xs font-extrabold uppercase tracking-wider hover:bg-byz-porphyry transition cursor-pointer">
+            <i class="fa-solid fa-download mr-1.5 text-byz-goldLight"></i> Κατέβασε τη φωτογραφία
+          </button>
+          <label class="flex-1 min-w-[10rem] text-center bg-byz-vellum border border-byz-goldDark/60 text-byz-crimson py-2.5 px-4 rounded-xl text-xs font-extrabold uppercase tracking-wider hover:bg-byz-crimson hover:text-byz-parchment transition cursor-pointer">
+            <i class="fa-solid fa-camera mr-1.5"></i> Άλλη φωτογραφία
+            <input type="file" accept="image/*" class="hidden" onchange="wallLoadPhoto(event)">
+          </label>
+          <button type="button" onclick="wallRequest()" class="flex-1 min-w-[10rem] bg-byz-vellum border border-byz-goldDark/60 text-byz-crimson py-2.5 px-4 rounded-xl text-xs font-extrabold uppercase tracking-wider hover:bg-byz-crimson hover:text-byz-parchment transition cursor-pointer">
+            <i class="fa-solid fa-scroll mr-1.5"></i> Ζητήστε την Εικόνα
+          </button>
+        </div>
+        <p class="text-[11px] text-byz-umber leading-relaxed">Η προεπισκόπηση είναι ενδεικτική. Αν ο τοίχος φαίνεται υπό γωνία ή η φωτογραφία είναι τραβηγμένη από πολύ κοντά, το πραγματικό μέγεθος θα διαφέρει λίγο.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const MAX_SIDE = 1600;
+  const wall = {
+    art: null, artImg: null, tainted: false, wCm: 0, hCm: 0,
+    photo: null, url: null, p1: null, p2: null, ic: null,
+    drag: null, raf: 0, lastRef: 210, bound: false
+  };
+  const $ = (id) => document.getElementById(id);
+
+  // «30 x 40 εκ.» ή «4.20 x 3.10 μ.» → { w, h } σε εκατοστά. Αλλιώς null.
+  function parseDims(dimensions) {
+    const t = String(dimensions || '');
+    const m = t.match(/(\d+(?:[.,]\d+)?)\s*[x×χΧ]\s*(\d+(?:[.,]\d+)?)/i);
+    if (!m) return null;
+    const k = /μ\./.test(t) ? 100 : 1;
+    const w = parseFloat(m[1].replace(',', '.')) * k;
+    const h = parseFloat(m[2].replace(',', '.')) * k;
+    if (!(w >= 5 && h >= 5 && w <= 500 && h <= 500)) return null;
+    return { w, h };
+  }
+  function fmt(n) { return String(Math.round(n * 10) / 10).replace('.', ','); }
+
+  // Το κουμπί που μπαίνει στο παράθυρο λεπτομερειών του έργου
+  window.wallLink = function (art) {
+    if (!art || !art.image || !parseDims(art.dimensions)) return '';
+    return '<button type="button" onclick="openWallView(' + jsArg(art.id) + ')" class="flex items-center gap-2 mt-2 text-xs font-bold text-byz-crimson underline decoration-byz-gold underline-offset-4 hover:text-byz-porphyry transition cursor-pointer"><i class="fa-solid fa-image"></i> Δες την στον τοίχο σου</button>';
+  };
+
+  function refCm() {
+    const v = parseFloat(String($('wall-ref-cm').value).replace(',', '.'));
+    if (v > 0 && v <= 2000) { wall.lastRef = v; return v; }
+    return wall.lastRef;
+  }
+  function scalePx() {
+    if (!wall.p1 || !wall.p2) return 0;
+    const len = Math.hypot(wall.p2.x - wall.p1.x, wall.p2.y - wall.p1.y);
+    return len > 6 ? len / refCm() : 0;
+  }
+  // πόσα εικονοστοιχεία του καμβά αντιστοιχούν σε 1 εικονοστοιχείο οθόνης
+  function kk() {
+    const c = $('wall-canvas');
+    const w = c.getBoundingClientRect().width;
+    return w > 0 ? c.width / w : 1;
+  }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  function loadArt(src, cb) {
+    const remote = /^https?:/i.test(src);
+    const attempt = (cors) => {
+      const im = new Image();
+      if (cors && remote) im.crossOrigin = 'anonymous';
+      im.onload = () => cb(im, cors || !remote);
+      im.onerror = () => { if (cors && remote) attempt(false); else cb(null, false); };
+      im.src = src;
+    };
+    attempt(true);
+  }
+
+  function drawRuler(ctx, c) {
+    const k = kk(), r = 11 * k;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(wall.p1.x, wall.p1.y); ctx.lineTo(wall.p2.x, wall.p2.y);
+    ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 5.5 * k; ctx.setLineDash([]); ctx.stroke();
+    ctx.strokeStyle = '#E2C066'; ctx.lineWidth = 3 * k; ctx.setLineDash([10 * k, 6 * k]); ctx.stroke();
+    ctx.setLineDash([]);
+    [wall.p1, wall.p2].forEach(p => {
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = '#C59B27'; ctx.fill();
+      ctx.lineWidth = 2.5 * k; ctx.strokeStyle = '#3B0D10'; ctx.stroke();
+    });
+    const label = fmt(refCm()) + ' εκ.';
+    const mx = (wall.p1.x + wall.p2.x) / 2, my = (wall.p1.y + wall.p2.y) / 2;
+    ctx.font = 'bold ' + Math.round(13 * k) + 'px sans-serif';
+    const tw = ctx.measureText(label).width, pad = 5 * k;
+    const bx = clamp(mx + 14 * k, 0, c.width - tw - 2 * pad), by = clamp(my - 10 * k, 0, c.height - 22 * k);
+    ctx.fillStyle = 'rgba(59,13,16,0.85)';
+    ctx.fillRect(bx, by, tw + 2 * pad, 20 * k);
+    ctx.fillStyle = '#F9F4E8'; ctx.textBaseline = 'middle';
+    ctx.fillText(label, bx + pad, by + 10 * k);
+    ctx.restore();
+  }
+
+  function draw(forExport) {
+    const c = $('wall-canvas');
+    if (!wall.photo || !c.width) return;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.drawImage(wall.photo, 0, 0, c.width, c.height);
+
+    const s = scalePx();
+    const warn = $('wall-warn');
+    let msg = '';
+    if (s && wall.artImg) {
+      const w = wall.wCm * s, h = wall.hCm * s;
+      const x = wall.ic.x - w / 2, y = wall.ic.y - h / 2;
+      // σκιά κάτω από την εικόνα
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      ctx.shadowBlur = Math.max(4, Math.min(w, h) * 0.06);
+      ctx.shadowOffsetX = Math.max(2, w * 0.015);
+      ctx.shadowOffsetY = Math.max(3, h * 0.025);
+      ctx.fillStyle = '#2b1d14';
+      ctx.fillRect(x, y, w, h);
+      ctx.restore();
+      // η εικόνα, κομμένη ώστε να μην παραμορφώνεται
+      const iw = wall.artImg.naturalWidth || w, ih = wall.artImg.naturalHeight || h;
+      const ar = w / h, ir = iw / ih;
+      let sx = 0, sy = 0, sw = iw, sh = ih;
+      if (ir > ar) { sw = ih * ar; sx = (iw - sw) / 2; } else { sh = iw / ar; sy = (ih - sh) / 2; }
+      ctx.drawImage(wall.artImg, sx, sy, sw, sh, x, y, w, h);
+      ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+      ctx.lineWidth = Math.max(1, c.width / 800);
+      ctx.strokeRect(x, y, w, h);
+      if (w > c.width * 1.5 || h > c.height * 1.5) msg = 'Η εικόνα βγαίνει πολύ μεγάλη για αυτή τη φωτογραφία. Έλεγξε ότι οι κουκκίδες είναι πάνω στο αντικείμενο και ότι τα εκατοστά είναι σωστά.';
+      else if (w < 12 && h < 12) msg = 'Η εικόνα βγαίνει πολύ μικρή. Έλεγξε τα εκατοστά ή απομάκρυνε τις κουκκίδες.';
+    } else if (!s) {
+      msg = 'Απομάκρυνε λίγο τις δύο κουκκίδες για να εμφανιστεί η εικόνα.';
+    }
+    warn.textContent = msg;
+    warn.classList.toggle('hidden', !msg);
+    if (!forExport && $('wall-show-ruler').checked) drawRuler(ctx, c);
+  }
+  function schedule() {
+    if (wall.raf) return;
+    wall.raf = requestAnimationFrame(() => { wall.raf = 0; draw(); });
+  }
+
+  function pt(e) {
+    const c = $('wall-canvas'), r = c.getBoundingClientRect();
+    return {
+      x: clamp((e.clientX - r.left) * c.width / (r.width || c.width), 0, c.width),
+      y: clamp((e.clientY - r.top) * c.height / (r.height || c.height), 0, c.height)
+    };
+  }
+  function onDown(e) {
+    if (!wall.photo) return;
+    e.preventDefault();
+    const p = pt(e), hitR = 26 * kk();
+    let d = null;
+    if ($('wall-show-ruler').checked) {
+      const d1 = Math.hypot(p.x - wall.p1.x, p.y - wall.p1.y);
+      const d2 = Math.hypot(p.x - wall.p2.x, p.y - wall.p2.y);
+      if (Math.min(d1, d2) <= hitR) d = { kind: d1 <= d2 ? 'p1' : 'p2' };
+    }
+    if (!d) {
+      const s = scalePx(), w = wall.wCm * s, h = wall.hCm * s;
+      const inside = Math.abs(p.x - wall.ic.x) <= w / 2 && Math.abs(p.y - wall.ic.y) <= h / 2;
+      d = { kind: 'ic', dx: inside ? wall.ic.x - p.x : 0, dy: inside ? wall.ic.y - p.y : 0 };
+      if (!inside) { wall.ic.x = p.x; wall.ic.y = p.y; }
+    }
+    wall.drag = d;
+    try { e.target.setPointerCapture(e.pointerId); } catch (_) {}
+    schedule();
+  }
+  function onMove(e) {
+    if (!wall.drag) return;
+    e.preventDefault();
+    const p = pt(e);
+    if (wall.drag.kind === 'ic') {
+      const c = $('wall-canvas');
+      wall.ic.x = clamp(p.x + wall.drag.dx, 0, c.width);
+      wall.ic.y = clamp(p.y + wall.drag.dy, 0, c.height);
+    } else {
+      wall[wall.drag.kind] = p;
+    }
+    schedule();
+  }
+  function onUp() { wall.drag = null; }
+
+  function bind() {
+    if (wall.bound) return;
+    wall.bound = true;
+    const c = $('wall-canvas');
+    c.addEventListener('pointerdown', onDown);
+    c.addEventListener('pointermove', onMove);
+    c.addEventListener('pointerup', onUp);
+    c.addEventListener('pointercancel', onUp);
+  }
+
+  function resetPhoto() {
+    if (wall.url) { URL.revokeObjectURL(wall.url); wall.url = null; }
+    wall.photo = null; wall.drag = null;
+    const c = $('wall-canvas'); c.width = 1; c.height = 1;
+    $('wall-editor').classList.add('hidden');
+    $('wall-step1').classList.remove('hidden');
+    $('wall-modal').querySelectorAll('input[type=file]').forEach(i => { i.value = ''; });
+  }
+
+  function setupCanvas() {
+    const im = wall.photo, c = $('wall-canvas');
+    const k = Math.min(1, MAX_SIDE / Math.max(im.naturalWidth, im.naturalHeight));
+    c.width = Math.max(1, Math.round(im.naturalWidth * k));
+    c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    wall.p1 = { x: c.width * 0.12, y: c.height * 0.2 };
+    wall.p2 = { x: c.width * 0.12, y: c.height * 0.9 };
+    wall.ic = { x: c.width * 0.58, y: c.height * 0.42 };
+    $('wall-ref').value = '210'; $('wall-ref-cm').value = '210'; wall.lastRef = 210;
+    $('wall-show-ruler').checked = true;
+    $('wall-step1').classList.add('hidden');
+    $('wall-editor').classList.remove('hidden');
+    draw();
+  }
+
+  window.openWallView = function (id) {
+    const art = appState.artworks.find(a => a.id === id);
+    const d = art && parseDims(art.dimensions);
+    if (!art || !d || !art.image) return;
+    wall.art = art; wall.wCm = d.w; wall.hCm = d.h; wall.artImg = null; wall.tainted = false;
+    $('wall-title').textContent = art.title;
+    $('wall-size').textContent = 'Μέγεθος έργου: ' + fmt(d.w) + ' × ' + fmt(d.h) + ' εκ.';
+    resetPhoto();
+    bind();
+    if (typeof closeArtworkModal === 'function') closeArtworkModal();
+    $('wall-modal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    loadArt(art.image, (im, cors) => {
+      wall.artImg = im;
+      wall.tainted = Boolean(im) && !cors;
+      if (!im) showToast('Δεν φορτώθηκε η φωτογραφία του έργου.', 'error');
+      draw();
+    });
+  };
+
+  window.closeWallView = function (silent) {
+    $('wall-modal').classList.add('hidden');
+    document.body.style.overflow = '';
+    resetPhoto();
+    const art = wall.art;
+    if (!silent && art && typeof openArtworkModal === 'function') openArtworkModal(art.id);
+  };
+
+  window.wallLoadPhoto = function (event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    if (!/^image\//.test(file.type)) { showToast('Διάλεξε αρχείο φωτογραφίας (JPG ή PNG).', 'error'); event.target.value = ''; return; }
+    if (wall.url) URL.revokeObjectURL(wall.url);
+    wall.url = URL.createObjectURL(file);
+    event.target.value = '';
+    const im = new Image();
+    im.onload = () => { wall.photo = im; setupCanvas(); };
+    im.onerror = () => showToast('Δεν άνοιξε αυτή η φωτογραφία. Δοκίμασε μια άλλη (JPG ή PNG).', 'error');
+    im.src = wall.url;
+  };
+
+  window.wallPreset = function () {
+    const v = $('wall-ref').value;
+    if (v === '0') { $('wall-ref-cm').focus(); $('wall-ref-cm').select(); }
+    else { $('wall-ref-cm').value = v; }
+    draw();
+  };
+  window.wallRefInput = function () {
+    const v = parseFloat(String($('wall-ref-cm').value).replace(',', '.'));
+    const sel = $('wall-ref');
+    sel.value = (v === 210 ? '210' : v === 29.7 ? '29.7' : '0');
+    draw();
+  };
+  window.wallRedraw = function () { draw(); };
+
+  window.wallDownload = function () {
+    const c = $('wall-canvas');
+    if (!wall.photo) return;
+    draw(true);
+    try {
+      c.toBlob((blob) => {
+        if (!blob) { showToast('Δεν δημιουργήθηκε η εικόνα. Δοκίμασε ξανά.', 'error'); return; }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'dia-cheiros-eikona-ston-toixo.jpg';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast('Η φωτογραφία κατέβηκε!');
+      }, 'image/jpeg', 0.92);
+    } catch (err) {
+      showToast('Δεν μπορεί να κατέβει αυτή η εικόνα. Κάνε στιγμιότυπο οθόνης.', 'error');
+    }
+    draw();
+  };
+
+  window.wallRequest = function () {
+    const art = wall.art;
+    closeWallView(true);
+    if (art && typeof prefillCommission === 'function') prefillCommission(art.title, art.dimensions);
+  };
+
+  document.addEventListener('keydown', (e) => {
+    const m = $('wall-modal');
+    if (e.key === 'Escape' && m && !m.classList.contains('hidden')) closeWallView();
+  });
+})();
+</script>
+<!-- Παράθυρο: στάδια τεχνικής -->
 <div id="craft-modal" onclick="if (event.target === this) closeCraftModal()" class="fixed inset-0 z-[95] hidden bg-black/75 flex items-center justify-center p-4">
   <div class="bg-byz-parchment border-2 border-byz-gold rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
     <div class="flex items-center justify-between bg-byz-porphyry text-byz-parchment px-5 py-4 border-b border-byz-gold shrink-0">
@@ -1976,7 +2346,7 @@ document.getElementById('contact-email').innerHTML =
             <h3 class="font-display font-bold text-3xl text-byz-crimson">${art.title}</h3>
 
             <div class="bg-byz-vellum/80 border border-byz-gold/50 rounded-xl p-4 space-y-2 font-sans text-xs sm:text-sm">
-              <p><strong>Διαστάσεις:</strong> ${art.dimensions}</p>
+              <p><strong>Διαστάσεις:</strong> ${art.dimensions} ${typeof wallLink === 'function' ? wallLink(art) : ''}</p>
               <p><strong>Τεχνοτροπία &amp; Υλικά:</strong> ${art.technique}</p>
               ${art.price ? `<p><strong>Τιμή / Εκτίμηση:</strong> <span class="text-byz-crimson font-extrabold">${art.price}</span></p>` : ''}
             </div>
@@ -3369,5 +3739,1157 @@ function setFeatDimensions(text) {
     requestAnimationFrame(frame);
   })();
   </script>
+<script>
+// Δια Χειρός: αγγλική έκδοση του site (κουμπί EL/EN).
+// Δεν χρειάζεται να το αλλάζεις με το χέρι: τα αγγλικά για τα δικά σου κείμενα
+// (έργα, περιγραφές κ.λπ.) τα γράφεις από το admin, καρτέλα «Αγγλικά».
+(function () {
+  'use strict';
+  if (window.__langEn) return;
+  window.__langEn = true;
+
+  var LS_KEY = 'diacheiros_lang';
+  var GREEK = /[Ͱ-Ͽἀ-῿]/;
+  // Δεν μεταφράζονται: το admin (το βλέπει μόνο ο κάτοχος), scripts, πεδία που γράφει ο χρήστης, και ό,τι έχει data-no-i18n
+  var SKIP = '#admin-active-bar,#admin-login-modal,#admin-drawer-overlay,.admin-only-el,script,style,textarea,[data-no-i18n]';
+  var ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+  var BRAND = /Δια Χειρός/g;   // το όνομα του εργαστηρίου μένει ελληνικό και μέσα σε αγγλικές προτάσεις
+
+  // Έτοιμες μεταφράσεις: ελληνικό κείμενο (με μία απόσταση ανάμεσα στις λέξεις) → αγγλικό
+  var DICT = {
+    "Δες την εικόνα στον τοίχο σου": "See the icon on your wall",
+    "Βγάλε μια φωτογραφία του τοίχου όπου θα ήθελες την εικόνα. Αν φαίνεται και μια πόρτα ή ένα έπιπλο, θα βρούμε πιο εύκολα το σωστό μέγεθος.": "Take a photo of the wall where you would like the icon. If a door or a piece of furniture is visible too, it is easier to find the right size.",
+    "Διάλεξε φωτογραφία": "Choose a photo",
+    "Η φωτογραφία δεν ανεβαίνει πουθενά. Μένει στη συσκευή σου.": "The photo is not uploaded anywhere. It stays on your device.",
+    "2. Ρύθμισε το μέγεθος": "2. Set the scale",
+    "Σύρε τις δύο χρυσές κουκκίδες στην αρχή και στο τέλος ενός αντικειμένου που ξέρεις πόσο είναι, π.χ. στο ύψος μιας πόρτας. Μετά διάλεξε τι είναι.": "Drag the two gold dots to the start and end of an object whose size you know, for example the height of a door. Then choose what it is.",
+    "Πόρτα (ύψος περίπου 210 εκ.)": "Door (about 210 cm high)",
+    "Φύλλο Α4 (μεγάλη πλευρά 29,7 εκ.)": "A4 sheet (long side 29.7 cm)",
+    "Άλλο αντικείμενο (γράψε το μήκος)": "Other object (enter its length)",
+    "εκ. ανάμεσα στις κουκκίδες": "cm between the dots",
+    "3. Βάλε την εικόνα στη θέση της": "3. Place the icon",
+    "Σύρε την εικόνα με το δάχτυλο ή το ποντίκι, ή άγγιξε το σημείο που τη θέλεις.": "Drag the icon with your finger or mouse, or tap where you want it.",
+    "Δείξε τον χάρακα (τις κουκκίδες)": "Show the ruler (the dots)",
+    "Κατέβασε τη φωτογραφία": "Download the photo",
+    "Άλλη φωτογραφία": "Another photo",
+    "Ζητήστε την Εικόνα": "Request this icon",
+    "Η προεπισκόπηση είναι ενδεικτική. Αν ο τοίχος φαίνεται υπό γωνία ή η φωτογραφία είναι τραβηγμένη από πολύ κοντά, το πραγματικό μέγεθος θα διαφέρει λίγο.": "The preview is only indicative. If the wall is seen at an angle, or the photo was taken from very close, the real size will differ slightly.",
+    "Προηγούμενο": "Previous",
+    "Επόμενο": "Next",
+    "Πριν την πληρωμή": "Before you pay",
+    "Η πληρωμή γίνεται σε ασφαλή σελίδα του παρόχου πληρωμών. Τα στοιχεία της κάρτας σας δεν δίνονται σε αυτή την ιστοσελίδα.": "Payment is made on a secure page of the payment provider. Your card details are not entered on this website.",
+    "Τα έξοδα και ο χρόνος αποστολής αναφέρονται στους Όρους Πώλησης.": "Shipping costs and delivery times are stated in the Terms of Sale.",
+    "Έχετε δικαίωμα υπαναχώρησης 14 ημερών από την παραλαβή.": "You have a 14-day right of withdrawal from the day you receive the item.",
+    "Έχω διαβάσει και αποδέχομαι τους": "I have read and accept the",
+    "Όρους Πώλησης & Επιστροφών": "Terms of Sale & Returns",
+    "Παραγγελία και πληρωμή": "Order and payment",
+    "Όροι Πώλησης & Επιστροφών": "Terms of Sale & Returns",
+    "Ποιος πουλάει": "Who is selling",
+    "[ΟΝΟΜΑΤΕΠΩΝΥΜΟ / ΕΠΩΝΥΜΙΑ ΑΤΟΜΙΚΗΣ ΕΠΙΧΕΙΡΗΣΗΣ], [ΔΙΕΥΘΥΝΣΗ], ΑΦΜ [ΑΦΜ], ΔΟΥ [ΔΟΥ], email: [EMAIL], τηλέφωνο: [ΤΗΛΕΦΩΝΟ].": "[FULL NAME / TRADING NAME OF SOLE TRADER], [ADDRESS], VAT No. [AFM], Tax Office [DOU], email: [EMAIL], phone: [PHONE].",
+    "Τι πουλάμε online": "What we sell online",
+    "Μόνο τα έργα που εμφανίζονται ως «Ετοιμοπαράδοτο» και έχουν κουμπί «Αγορά τώρα». Είναι χειροποίητα, μοναδικά κομμάτια. Μικρές διαφορές στο χρώμα σε σχέση με την οθόνη σας είναι φυσιολογικές. Επειδή κάθε έργο είναι μοναδικό, αν σπάνια πληρώσουν δύο άτομα ταυτόχρονα, θα ενημερωθεί αμέσως το δεύτερο και θα επιστραφεί το ποσό.": "Only the works shown as “Ready for delivery” that have a “Buy now” button. They are handmade, one-of-a-kind pieces. Small differences in colour compared to your screen are normal. Because every work is unique, if two people ever pay at the same time, the second will be told immediately and the amount will be refunded.",
+    "Τιμές και πληρωμή": "Prices and payment",
+    "Οι τιμές είναι σε ευρώ και [ΣΥΜΠΕΡΙΛΑΜΒΑΝΟΥΝ / ΔΕΝ ΣΥΜΠΕΡΙΛΑΜΒΑΝΟΥΝ] ΦΠΑ. Η πληρωμή γίνεται μέσω [ΠΑΡΟΧΟΣ ΠΛΗΡΩΜΩΝ]. Δεν βλέπουμε και δεν αποθηκεύουμε τα στοιχεία της κάρτας σας.": "Prices are in euros and [INCLUDE / DO NOT INCLUDE] VAT. Payment is made through [PAYMENT PROVIDER]. We do not see or store your card details.",
+    "Αποστολή": "Shipping",
+    "Αποστέλλουμε σε: [ΧΩΡΕΣ]. Κόστος αποστολής: [ΚΟΣΤΟΣ ΚΑΙ ΠΩΣ ΥΠΟΛΟΓΙΖΕΤΑΙ]. Αποστολή εντός [π.χ. 3-5 εργάσιμων ημερών] από την πληρωμή, σε ασφαλή συσκευασία. [Παραλαβή από το εργαστήριο: ΝΑΙ / ΟΧΙ.]": "We ship to: [COUNTRIES]. Shipping cost: [COST AND HOW IT IS CALCULATED]. Dispatch within [e.g. 3-5 working days] of payment, in secure packaging. [Collection from the workshop: YES / NO.]",
+    "Δικαίωμα υπαναχώρησης (14 ημέρες)": "Right of withdrawal (14 days)",
+    "Μπορείτε να υπαναχωρήσετε χωρίς να δώσετε λόγο, εντός 14 ημερών από την ημέρα που παραλάβατε το έργο. Γράψτε μας στο [EMAIL] ότι υπαναχωρείτε. [Υπόδειγμα εντύπου υπαναχώρησης: ΣΥΝΔΕΣΜΟΣ Ή ΚΕΙΜΕΝΟ.] Επιστρέψτε το έργο εντός 14 ημερών από την ειδοποίησή σας, καλά συσκευασμένο και στην ίδια κατάσταση. Τα έξοδα επιστροφής [ΒΑΡΥΝΟΥΝ ΤΟΝ ΑΓΟΡΑΣΤΗ / ΒΑΡΥΝΟΥΝ ΕΜΑΣ].": "You may withdraw without giving a reason within 14 days of the day you received the work. Write to us at [EMAIL] to say you are withdrawing. [Withdrawal form template: LINK OR TEXT.] Return the work within 14 days of notifying us, well packed and in the same condition. Return costs [ARE BORNE BY THE BUYER / ARE BORNE BY US].",
+    "Επιστροφή χρημάτων": "Refunds",
+    "Επιστρέφουμε το ποσό εντός 14 ημερών από τότε που ενημερωθήκαμε για την υπαναχώρηση, με τον ίδιο τρόπο που πληρώσατε. Μπορούμε να περιμένουμε να παραλάβουμε πρώτα το έργο.": "We refund the amount within 14 days of being informed of the withdrawal, using the same method you paid with. We may wait until we have received the work back first.",
+    "Έργα κατά παραγγελία": "Works made to order",
+    "Τα έργα που φτιάχνονται κατά παραγγελία, με τη φόρμα αιτήματος, δεν πληρώνονται online. Η τιμή και οι όροι τους συμφωνούνται ξεχωριστά.": "Works made to order through the request form are not paid for online. Their price and terms are agreed separately.",
+    "Ζημιά ή πρόβλημα": "Damage or problems",
+    "Αν το έργο φτάσει με ζημιά ή με πρόβλημα, γράψτε μας αμέσως στο [EMAIL] με φωτογραφίες. Ισχύουν οι νόμιμες εγγυήσεις για τα αγαθά.": "If the work arrives damaged or with a problem, write to us immediately at [EMAIL] with photos. The statutory guarantees for goods apply.",
+    "Παράπονα": "Complaints",
+    "Επικοινωνήστε μαζί μας στο [EMAIL] ή στο [ΤΗΛΕΦΩΝΟ]. [ΦΟΡΕΑΣ ΕΞΩΔΙΚΑΣΤΙΚΗΣ ΕΠΙΛΥΣΗΣ ΔΙΑΦΟΡΩΝ, ΑΝ ΥΠΑΡΧΕΙ.]": "Contact us at [EMAIL] or [PHONE]. [OUT-OF-COURT DISPUTE RESOLUTION BODY, IF ANY.]",
+    "Τελευταία ενημέρωση: [ΗΜΕΡΟΜΗΝΙΑ]": "Last updated: [DATE]",
+    "Πολιτική Απορρήτου": "Privacy Policy",
+    "Ποιος είναι υπεύθυνος για τα στοιχεία σας": "Who is responsible for your data",
+    "[ΝΙΟΚΑΛΟΣ ΓΡΙΝΙΕΖΆΚΗΣ (ατομική επιχείρηση)], [ΜΕΜΟΥ ΚΑΙ ΙΩΑΝΝΗ ΜΑΚΡΗ 4], email: [diaxeiros.icons@gmail.com], τηλέφωνο: [6977542311].": "[NIOKALOS GRINIEZAKIS (sole trader)], [MEMOU AND IOANNI MAKRI 4], email: [diaxeiros.icons@gmail.com], phone: [6977542311].",
+    "Ποια στοιχεία συλλέγουμε": "What data we collect",
+    "Μέσω της φόρμας παραγγελίας: ονοματεπώνυμο, τηλέφωνο, email (προαιρετικά), είδος και διαστάσεις του έργου και την περιγραφή που γράφετε στο αίτημά σας.": "Through the order form: full name, phone, email (optional), type and dimensions of the work, and the description you write in your request.",
+    "Γιατί τα χρησιμοποιούμε": "Why we use it",
+    "Μόνο για να επικοινωνήσουμε μαζί σας και να απαντήσουμε στο αίτημά σας, δηλαδή για να σας δώσουμε πληροφορίες και προσφορά. Δεν τα χρησιμοποιούμε για διαφήμιση και δεν τα πουλάμε σε κανέναν. Η βάση είναι η συγκατάθεσή σας και τα βήματα που ζητάτε από εμάς πριν από μια συνεργασία.": "Only to contact you and reply to your request, that is, to give you information and a quote. We do not use it for advertising and we do not sell it to anyone. The legal basis is your consent and the steps you ask us to take before a collaboration.",
+    "Πόσο καιρό τα κρατάμε": "How long we keep it",
+    "Για όσο χρειάζεται για να εξυπηρετηθεί το αίτημά σας. Αν δεν προχωρήσει συνεργασία, τα διαγράφουμε μέσα σε [12 μήνες].": "For as long as needed to deal with your request. If no collaboration follows, we delete it within [12 months].",
+    "Με ποιον τα μοιραζόμαστε": "Who we share it with",
+    "Με κανέναν, εκτός από τους παρόχους που χρησιμοποιούμε για τη φιλοξενία της ιστοσελίδας και την αποθήκευση των αιτημάτων: [Google (υπηρεσίες Firebase και Gmail)].": "No one, except the providers we use to host the website and store requests: [Google (Firebase and Gmail services)].",
+    "Αγορά ετοιμοπαράδοτου έργου": "Buying a ready-made work",
+    "Όταν αγοράζετε ένα ετοιμοπαράδοτο έργο, η πληρωμή γίνεται σε σελίδα του παρόχου πληρωμών [ΠΑΡΟΧΟΣ ΠΛΗΡΩΜΩΝ]. Εκεί δίνετε τα στοιχεία της κάρτας σας, τα οποία δεν τα βλέπουμε ούτε τα αποθηκεύουμε. Από τον πάροχο παίρνουμε το όνομά σας, τη διεύθυνση αποστολής, το email, το τηλέφωνο (αν ζητηθεί) και το ποσό, για να σας στείλουμε το έργο και να εκδώσουμε το παραστατικό. Τα κρατάμε για όσο χρόνο απαιτεί η φορολογική νομοθεσία [ΧΡΟΝΟΣ ΔΙΑΤΗΡΗΣΗΣ]. Ο πάροχος επεξεργάζεται τα στοιχεία σας και με τη δική του πολιτική απορρήτου.": "When you buy a ready-made work, payment is made on a page of the payment provider [PAYMENT PROVIDER]. You enter your card details there, and we neither see nor store them. From the provider we receive your name, delivery address, email, phone (if requested) and the amount, so that we can send you the work and issue the invoice. We keep them for as long as tax law requires [RETENTION PERIOD]. The provider also processes your data under its own privacy policy.",
+    "Τα δικαιώματά σας": "Your rights",
+    "Μπορείτε να ζητήσετε πρόσβαση, διόρθωση ή διαγραφή των στοιχείων σας, να περιορίσετε ή να αντιταχθείτε στη χρήση τους, και να ανακαλέσετε τη συγκατάθεσή σας όποτε θέλετε, γράφοντας στο [diaxeiros.icons@gmail.com]. Έχετε επίσης δικαίωμα να υποβάλετε καταγγελία στην Αρχή Προστασίας Δεδομένων Προσωπικού Χαρακτήρα (www.dpa.gr).": "You may ask for access to, correction or deletion of your data, restrict or object to its use, and withdraw your consent at any time by writing to [diaxeiros.icons@gmail.com]. You also have the right to lodge a complaint with the Hellenic Data Protection Authority (www.dpa.gr).",
+    "Δια Χειρός": "Δια Χειρός",
+    "ΕΡΓΑΣΤΗΡΙ ΒΥΖΑΝΤΙΝΗΣ ΑΓΙΟΓΡΑΦΙΑΣ": "BYZANTINE ICONOGRAPHY WORKSHOP",
+    "Αρχική": "Home",
+    "Έργο σε Εξέλιξη": "Work in Progress",
+    "Τεχνοτροπία": "Technique",
+    "Ποιος Είμαι": "About Me",
+    "Παραγγελία": "Commission",
+    "Τεχνοτροπία & Υλικά": "Technique & Materials",
+    "Αίτημα Παραγγελίας & Επικοινωνία": "Commission Request & Contact",
+    "Βυζαντινή Παράδοση • Αυθεντικά Υλικά": "Byzantine Tradition • Authentic Materials",
+    "Ιερά Τέχνη & Παράδοση, Γραμμένη Δια Χειρός": "Sacred Art & Tradition, Written by Hand",
+    "Στο εργαστήρι μας ιστορούμε φορητές βυζαντινές εικόνες με αυγοτέμπερα και φύλλο χρυσού 24 καρατίων πάνω σε παλαιωμένο ξύλο, καθώς και μνημειακές τοιχογραφίες Ιερών Ναών με σεβασμό στην εκκλησιαστική παράδοση.": "In our workshop we paint portable Byzantine icons in egg tempera and 24-carat gold leaf on seasoned wood, as well as monumental church wall paintings, with respect for the tradition of the Church.",
+    "Εξερευνήστε τις Εικόνες": "Explore the Icons",
+    "Χριστός Παντοκράτωρ — Αυγοτέμπερα & Φύλλο Χρυσού 24Κ": "Christ Pantocrator — Egg Tempera & 24K Gold Leaf",
+    "Αυγοτέμπερα σε Ξύλο": "Egg Tempera on Wood",
+    "Φύλλο Χρυσού 24 Καρατίων": "24-Carat Gold Leaf",
+    "Ιστορήσεις Ιερών Ναών & Παρεκκλησίων": "Wall Paintings of Churches & Chapels",
+    "ΕΡΓΑ ΕΠΙΔΕΙΞΗΣ": "SHOWCASE WORKS",
+    "Έκθεση Έργων": "Gallery of Works",
+    "Μια επιλογή από έργα του εργαστηρίου που παρουσιάζονται μόνο για επίδειξη και δεν διατίθενται προς πώληση.": "A selection of works from the workshop shown for display only and not available for sale.",
+    "ΑΠΟ ΤΟ ΑΝΑΛΟΓΙΟ ΤΟΥ ΕΡΓΑΣΤΗΡΙΟΥ": "FROM THE WORKSHOP EASEL",
+    "Έργο σε Εξέλιξη & Νέα Ιστόρηση": "Work in Progress & New Painting",
+    "Στάδιο: Φωτίσματα Προσώπου & Χρυσογραφία": "Stage: Facial Highlights & Gold Line-work",
+    "Αυγοτέμπερα, κρητικός γύψος, στιλβωτό φύλλο χρυσού 24Κ": "Egg tempera, Cretan gesso, burnished 24K gold leaf",
+    "Παναγία η Γλυκοφιλούσα (Σκαφτό Ξύλο Φλαμουριάς)": "Panagia Glykophilousa (Recessed Linden Panel)",
+    "Αγιογραφείται αυτή την περίοδο στο εργαστήρι μας πάνω σε χειροποίητο σκαφτό ξύλο φλαμουριάς με τρέσες. Το μαφόριο της Θεοτόκου αποδίδεται με φυσικό κιννάβαρι και βυζαντινή πορφύρα, ενισχυμένο με λεπτή χρυσογραφία.": "Currently being painted in our workshop on a handmade recessed linden panel with battens. The Theotokos's maphorion is rendered in natural cinnabar and Byzantine purple, enriched with fine gold line-work.",
+    "Δυνατότητα παραγγελίας αντίστοιχου θέματος στις διαστάσεις που επιθυμείτε.": "A similar subject can be commissioned in the dimensions you wish.",
+    "Εκδήλωση Ενδιαφέροντος": "Express Interest",
+    "ΠΩΣ ΠΡΟΧΩΡΑ ΤΟ ΕΡΓΟ": "HOW THE WORK IS PROGRESSING",
+    "Ημερολόγιο Έργου": "Work Diary",
+    "ΕΚΘΕΣΗ ΕΡΓΑΣΤΗΡΙΟΥ": "WORKSHOP COLLECTION",
+    "Φορητές Εικόνες & Τοιχογραφίες": "Portable Icons & Wall Paintings",
+    "Κάθε εικόνα αγιογραφείται εξ ολοκλήρου στο χέρι, ακολουθώντας τους παραδοσιακούς κανόνες της Μακεδονικής και Κρητικής Σχολής.": "Every icon is painted entirely by hand, following the traditional rules of the Macedonian and Cretan Schools.",
+    "Όλα τα Έργα": "All Works",
+    "Φορητές Εικόνες": "Portable Icons",
+    "Τοιχογραφίες": "Wall Paintings",
+    "Κατάσταση:": "Status:",
+    "Ετοιμοπαράδοτα": "Ready for delivery",
+    "Κατόπιν Παραγγελίας": "Made to order",
+    "Παραδοθέντα / Αρχείο": "Delivered / Archive",
+    "Δεσποτικές": "Icons of the Lord",
+    "Ετοιμοπαράδοτο": "Ready for delivery",
+    "Χριστός Παντοκράτωρ": "Christ Pantocrator",
+    "Αυγοτέμπερα σε ξύλο φλαμουριάς & φύλλο χρυσού 24Κ": "Egg tempera on linden wood & 24K gold leaf",
+    "Αγορά τώρα": "Buy now",
+    "Λεπτομέρειες & Ενδιαφέρον": "Details & Enquiry",
+    "Θεομητορικές": "Icons of the Theotokos",
+    "Παναγία η Βρεφοκρατούσα (Οδηγήτρια)": "The Virgin Hodegetria (Mother of God holding the Child)",
+    "Αυγοτέμπερα σε παλαιωμένο ξύλο & φύλλο χρυσού 24Κ": "Egg tempera on seasoned wood & 24K gold leaf",
+    "Ιεροί Ναοί": "Churches",
+    "Παραδόθηκε": "Delivered",
+    "Έργο Ιερού Ναού": "Church commission",
+    "Ιστόρηση Κόγχης Ιερού Βήματος — Η Πλατυτέρα των Ουρανών": "Painting of the Sanctuary Apse — The Platytera (Wider than the Heavens)",
+    "Επιτόπια τοιχογραφία με φυσικές γαιώδεις χρωστικές": "On-site wall painting with natural earth pigments",
+    "Αγίων": "Saints",
+    "Άγιος Νικόλαος Αρχιεπίσκοπος Μύρων": "Saint Nicholas, Archbishop of Myra",
+    "Αυγοτέμπερα σε σκαφτό ξύλο & φύλλο χρυσού 24Κ": "Egg tempera on recessed panel & 24K gold leaf",
+    "Παρεκκλήσια": "Chapels",
+    "Πλήρης Ιστόρηση 65 τ.μ.": "Full painting, 65 sq m",
+    "Κατόπιν Μελέτης": "Price after assessment",
+    "Αγιογράφηση Παρεκκλησίου Αγίου Γεωργίου": "Iconography of the Chapel of Saint George",
+    "Παραδοσιακή τοιχογραφία Μακεδονικής Σχολής": "Traditional wall painting of the Macedonian School",
+    "Άγιος Γεώργιος ο Τροπαιοφόρος": "Saint George the Trophy-Bearer",
+    "Αυγοτέμπερα σε ξύλο & χρυσός 24Κ": "Egg tempera on wood & 24K gold",
+    "ΠΑΡΑΔΟΣΙΑΚΗ ΤΕΧΝΙΚΗ & ΣΕΒΑΣΜΟΣ": "TRADITIONAL TECHNIQUE & REVERENCE",
+    "Τα Στάδια της Βυζαντινής Αγιογραφίας": "The Stages of Byzantine Iconography",
+    "Από την επιλογή της παλαιωμένης ξυλείας έως το τελικό βερνίκωμα, κάθε στάδιο εκτελείται με αυθεντικές συνταγές αιώνων ώστε το έργο να αντέχει αναλλοίωτο στον χρόνο.": "From the choice of seasoned timber to the final varnish, every stage follows authentic centuries-old recipes, so that the work endures unchanged through time.",
+    "Α΄": "I",
+    "Προετοιμασία Ξύλου & Κρητικός Γύψος": "Wood Preparation & Cretan Gesso",
+    "Επιλέγουμε ξερό ξύλο φλαμουριάς ή κυπαρισσιού με τρέσες, λινό ύφασμα και 8 έως 12 στρώσεις παραδοσιακού κρητικού γύψου με φυσική κουνελόκολλα.": "We choose dry linden or cypress wood with battens, linen cloth and 8 to 12 layers of traditional Cretan gesso made with natural rabbit-skin glue.",
+    "Δείτε περισσότερα": "Read more",
+    "Β΄": "II",
+    "Χρύσωμα με Φύλλο Χρυσού 24Κ": "Gilding with 24K Gold Leaf",
+    "Εφαρμογή γνήσιου φύλλου χρυσού 24 καρατίων πάνω σε αρμενικό αμπόλι, στιλβωμένο στο χέρι με λίθο αχάτη για το άκτιστο φως του κάμπου.": "Genuine 24-carat gold leaf is applied over Armenian bole and burnished by hand with an agate stone, for the uncreated light of the gold ground.",
+    "Γ΄": "III",
+    "Αυγοτέμπερα & Φυσικές Χρωστικές": "Egg Tempera & Natural Pigments",
+    "Ανάμειξη φυσικών γαιωδών χρωστικών σε σκόνη (ώχρες, κιννάβαρι, λάπις λάζουλι, πράσινο της γης) με γαλάκτωμα κρόκου αυγού.": "Natural earth pigments in powder form (ochres, cinnabar, lapis lazuli, green earth) are mixed with an egg-yolk emulsion.",
+    "Δ΄": "IV",
+    "Τοιχογραφίες Ιερών Ναών": "Church Wall Paintings",
+    "Αρχιτεκτονική και εικονογραφική μελέτη Ιερών Ναών, Παρεκκλησίων και Τέμπλων, με σχεδιασμό ανθιβόλων και επιτόπια ιστόρηση.": "Architectural and iconographic study of churches, chapels and iconostases, with the design of cartoons and on-site painting.",
+    "Ο ΑΓΙΟΓΡΑΦΟΣ": "THE ICON PAINTER",
+    "Χρόνια εμπειρίας": "Years of experience",
+    "Εικόνες": "Icons",
+    "Ναοί": "Churches",
+    "Αίτημα Παραγγελίας": "Request a Commission",
+    "ΕΠΙΚΟΙΝΩΝΙΑ & ΑΝΑΘΕΣΕΙΣ": "CONTACT & COMMISSIONS",
+    "Ανάθεση Φορητής Εικόνας ή Τοιχογραφίας": "Commission a Portable Icon or Wall Painting",
+    "Είτε επιθυμείτε μια ονομαστική εικόνα για το εικονοστάσι του σπιτιού σας, ένα κειμήλιο γάμου/βάπτισης, είτε την πλήρη αγιογράφηση Ιερού Ναού, επικοινωνήστε μαζί μας για να συζητήσουμε τις διαστάσεις και τον χρόνο παράδοσης.": "Whether you want a personal icon for your home shrine, a wedding or baptism keepsake, or the full painting of a church, contact us to discuss dimensions and delivery time.",
+    "Στοιχεία Εργαστηρίου «Δια Χειρός»": "Details of the Workshop “Δια Χειρός”",
+    "Διεύθυνση Εργαστηρίου": "Workshop Address",
+    "Μεμού και Ιωάννη Μακρή 4, Ιεράπετρα": "Memou & Ioanni Makri 4, Ierapetra",
+    "Τηλέφωνο Επικοινωνίας": "Contact Phone",
+    "Ηλεκτρονικό Ταχυδρομείο": "Email",
+    "Ώρες Επισκέψεων": "Visiting Hours",
+    "Φόρμα Ενδιαφέροντος & Παραγγελίας": "Enquiry & Commission Form",
+    "Συμπληρώστε τα στοιχεία σας και θα επικοινωνήσουμε μαζί σας εντός 24 ωρών.": "Fill in your details and we will get back to you within 24 hours.",
+    "Ονοματεπώνυμο / Ιερός Ναός *": "Full name / Church *",
+    "Τηλέφωνο Επικοινωνίας *": "Contact phone *",
+    "Είδος Έργου *": "Type of work *",
+    "Φορητή Εικόνα": "Portable Icon",
+    "Τοιχογραφία Ιερού Ναού": "Church Wall Painting",
+    "Γεντέκι-Διβάμβουλα": "Genteki-Divamboula",
+    "Επιγονάτια": "Epigonatia (vestment)",
+    "Επιθυμητές Διαστάσεις (εκ.)": "Desired dimensions (cm)",
+    "Θέμα Αγιογραφίας / Άγιος & Σχόλια *": "Subject of the icon / Saint & comments *",
+    "Συμφωνώ να χρησιμοποιηθούν τα στοιχεία μου για να επικοινωνήσει μαζί μου το εργαστήριο σχετικά με το αίτημά μου. Έχω διαβάσει την": "I agree that my details may be used so that the workshop can contact me about my request. I have read the",
+    "πολιτική απορρήτου": "privacy policy",
+    "Αποστολή Αιτήματος στο Εργαστήριο": "Send Request to the Workshop",
+    "Εργαστήρι Αγιογραφίας & Τοιχογραφίας": "Iconography & Wall Painting Workshop",
+    "Συλλογή Έργων": "Collection",
+    "Όροι Πώλησης": "Terms of Sale",
+    "Εργαστήρι Αγιογραφίας «Δια Χειρός». Με επιφύλαξη παντός δικαιώματος.": "Iconography Workshop “Δια Χειρός”. All rights reserved.",
+    "Χειροποίητες Βυζαντινές Εικόνες • Αυγοτέμπερα • Φύλλο Χρυσού 24Κ": "Handmade Byzantine Icons • Egg Tempera • 24K Gold Leaf",
+    "ΛΕΠΤΟΜΕΡΕΙΕΣ ΑΓΙΟΓΡΑΦΙΑΣ": "ICONOGRAPHY DETAILS",
+    "Κλείσιμο": "Close",
+    "Μενού": "Menu",
+    "Αναζήτηση Αγίου ή θέματος...": "Search for a saint or subject...",
+    "π.χ. Γεώργιος Παπαδόπουλος": "e.g. George Papadopoulos",
+    "π.χ. 69XXXXXXXX": "e.g. 69XXXXXXXX",
+    "π.χ. onoma@email.gr": "e.g. name@email.com",
+    "Πλάτος": "Width",
+    "Ύψος": "Height",
+    "Περιγράψτε τον Άγιο ή την παράσταση που επιθυμείτε, αν προορίζεται για δώρο γάμου/βάπτισης ή για ναό...": "Describe the saint or scene you would like, and whether it is a wedding or baptism gift or for a church...",
+    "Λιγότερες ενημερώσεις": "Fewer updates",
+    "Δεν βρέθηκαν αγιογραφίες με τα επιλεγμένα φίλτρα.": "No icons found with the selected filters.",
+    "Διαστάσεις:": "Dimensions:",
+    "Δες την στον τοίχο σου": "See it on your wall",
+    "Τεχνοτροπία & Υλικά:": "Technique & Materials:",
+    "Τιμή / Εκτίμηση:": "Price / Estimate:",
+    "Κλασικός βυζαντινός τύπος της Κρητικής Σχολής. Στιλβωτός χρυσός κάμπος με εγχάρακτο φωτοστέφανο και φυσικές ώχρες.": "A classic Byzantine type of the Cretan School. Burnished gold ground with an incised halo and natural ochres.",
+    "Ζητήστε την Εικόνα / Παραγγελία": "Request this Icon / Commission",
+    "Εικόνα υψηλής πνευματικότητας, ιδανική για ευλογία οικίας ή γάμου. Παραδίδεται με πιστοποιητικό γνησιότητας υλικών.": "An icon of deep spirituality, ideal for blessing a home or a wedding. Delivered with a certificate of authenticity of the materials.",
+    "Η πληρωμή online δεν είναι διαθέσιμη για αυτό το έργο.": "Online payment is not available for this work.",
+    "Μνημειακή τοιχογράφηση σε κόγχη Ιερού Ναού με βαθύ βυζαντινό κυανό (λάπις λάζουλι) και χρυσούς φωτοστεφάνους.": "Monumental wall painting in the apse of a church, with deep Byzantine blue (lapis lazuli) and gold halos.",
+    "Αγιογραφείται κατόπιν παραγγελίας σε 15–20 ημέρες. Αρχιερατικά άμφια με λεπτομερή πολυσταύρια.": "Painted to order in 15–20 days. Hierarchal vestments with finely detailed polystavria (cross patterns).",
+    "Ολοκληρωμένος εικονογραφικός σχεδιασμός και εκτέλεση τοιχογραφιών σε ιδιωτικά και ενοριακά παρεκκλήσια.": "Complete iconographic design and execution of wall paintings in private and parish chapels.",
+    "Ζωντανές φυσικές χρωστικές κιννάβαρι και ώχρας πάνω σε στιλβωτό χρυσό βάθος.": "Vivid natural pigments of cinnabar and ochre on a burnished gold ground.",
+    "Η φόρμα παραγγελίας συμπληρώθηκε με το επιλεγμένο έργο.": "The order form has been filled in with the selected work.",
+    "Το αίτημά σας καταχωρήθηκε! Θα επικοινωνήσουμε σύντομα μαζί σας.": "Your request has been received! We will contact you soon.",
+    "Το ξύλο επιλέγεται ξερό, ώστε να μη σκάει και να μη στραβώνει με τα χρόνια. Στο πίσω μέρος μπαίνουν τρέσες που κρατούν τη σανίδα ίσια. Η επιφάνεια καλύπτεται με λινό ύφασμα κολλημένο με φυσική κουνελόκολλα, και ακολουθούν 8 έως 12 στρώσεις κρητικού γύψου. Κάθε στρώση στεγνώνει και λειαίνεται, μέχρι η επιφάνεια να γίνει τελείως λεία και έτοιμη για το χρυσό.": "The wood is chosen dry so that it does not crack or warp over the years. Battens on the back keep the panel straight.\n\nThe surface is covered with linen cloth glued with natural rabbit-skin glue, followed by 8 to 12 layers of Cretan gesso. Each layer dries and is sanded smooth, until the surface is perfectly even and ready for the gold.",
+    "Πάνω στον γύψο απλώνεται το αμπόλι, ένας αρμενικός πηλός που δίνει ζεστό βάθος στο χρυσό και κρατά το φύλλο στη θέση του. Το φύλλο χρυσού 24 καρατίων τοποθετείται με ελάχιστη υγρασία και στη συνέχεια στιλβώνεται στο χέρι με λίθο αχάτη, ώστε ο κάμπος να αποκτήσει το χαρακτηριστικό φως της βυζαντινής εικόνας.": "Over the gesso, the bole is applied: an Armenian clay that gives the gold a warm depth and holds the leaf in place.\n\nThe 24-carat gold leaf is laid with a minimum of moisture and then burnished by hand with an agate stone, so that the gold ground takes on the characteristic light of the Byzantine icon.",
+    "Οι χρωστικές, δηλαδή ώχρες, κιννάβαρι, λάπις λάζουλι και πράσινο της γης, είναι σκόνες που αναμειγνύονται με γαλάκτωμα κρόκου αυγού. Το χρώμα δουλεύεται σε λεπτές στρώσεις, από τα σκούρα προς τα φωτεινά: πρώτα οι προπλασμοί και μετά τα φωτίσματα. Στο τέλος αποδίδονται οι λεπτομέρειες και η χρυσογραφία.": "The pigments (ochres, cinnabar, lapis lazuli and green earth) are powders mixed with an egg-yolk emulsion.\n\nThe colour is built up in thin layers, from dark to light: first the underpainting (proplasmos), then the highlights. Finally the details and the gold line-work are added.",
+    "Η δουλειά ξεκινά με τη μελέτη του ναού: την αρχιτεκτονική του, το φως και το ποιες παραστάσεις ταιριάζουν σε κάθε χώρο, από την κόγχη του Ιερού μέχρι τους τοίχους του κυρίως ναού. Ακολουθεί ο σχεδιασμός της σύνθεσης με τα ανθίβολα και η επιτόπια ιστόρηση με φυσικές γαιώδεις χρωστικές.": "The work begins with a study of the church: its architecture, its light, and which scenes suit each space, from the apse of the Sanctuary to the walls of the nave.\n\nNext comes the design of the composition with the cartoons and the on-site painting with natural earth pigments.",
+    "Δια Χειρός — Εργαστήρι Βυζαντινής Αγιογραφίας & Τοιχογραφίας": "Δια Χειρός — Byzantine Iconography & Wall Painting Workshop",
+    "Η εικόνα βγαίνει πολύ μεγάλη για αυτή τη φωτογραφία. Έλεγξε ότι οι κουκκίδες είναι πάνω στο αντικείμενο και ότι τα εκατοστά είναι σωστά.": "The icon comes out too large for this photo. Check that the dots are on the object and that the centimetres are correct.",
+    "Η εικόνα βγαίνει πολύ μικρή. Έλεγξε τα εκατοστά ή απομάκρυνε τις κουκκίδες.": "The icon comes out too small. Check the centimetres or move the dots further apart.",
+    "Απομάκρυνε λίγο τις δύο κουκκίδες για να εμφανιστεί η εικόνα.": "Move the two dots a little further apart so the icon can appear.",
+    "Δεν φορτώθηκε η φωτογραφία του έργου.": "The photo of the work did not load.",
+    "Διάλεξε αρχείο φωτογραφίας (JPG ή PNG).": "Choose a photo file (JPG or PNG).",
+    "Δεν άνοιξε αυτή η φωτογραφία. Δοκίμασε μια άλλη (JPG ή PNG).": "This photo could not be opened. Try another one (JPG or PNG).",
+    "Δεν δημιουργήθηκε η εικόνα. Δοκίμασε ξανά.": "The image could not be created. Please try again.",
+    "Η φωτογραφία κατέβηκε!": "The photo has been downloaded!",
+    "Δεν μπορεί να κατέβει αυτή η εικόνα. Κάνε στιγμιότυπο οθόνης.": "This image cannot be downloaded. Please take a screenshot.",
+    "Πλήρης Ιστόρηση": "Full painting"
+  };
+
+  var MONTHS = { 'Ιανουαρίου': 'January', 'Φεβρουαρίου': 'February', 'Μαρτίου': 'March', 'Απριλίου': 'April', 'Μαΐου': 'May', 'Ιουνίου': 'June',
+                 'Ιουλίου': 'July', 'Αυγούστου': 'August', 'Σεπτεμβρίου': 'September', 'Οκτωβρίου': 'October', 'Νοεμβρίου': 'November', 'Δεκεμβρίου': 'December' };
+  var HOURS_WORDS = [
+    [/Δευτέρα/g, 'Monday'], [/Τρίτη/g, 'Tuesday'], [/Τετάρτη/g, 'Wednesday'], [/Πέμπτη/g, 'Thursday'], [/Παρασκευή/g, 'Friday'],
+    [/Σάββατο/g, 'Saturday'], [/Κυριακή/g, 'Sunday'], [/Κατόπιν ραντεβού/gi, 'by appointment'], [/Κλειστά|Κλειστό/g, 'Closed'], [/Ανοιχτά|Ανοιχτό/g, 'Open']
+  ];
+  function capLines(t) {   // κεφαλαίο στην αρχή κάθε γραμμής: «by appointment» → «By appointment»
+    return t.replace(/(^|\n)([ \t]*)([a-z])/g, function (m, a, b, c) { return a + b + c.toUpperCase(); });
+  }
+
+  var lang = 'el';
+  var origText = typeof WeakMap === 'function' ? new WeakMap() : null;   // κόμβος → {o: ελληνικό, t: αγγλικό}
+  var origAttr = new WeakMap();                                          // στοιχείο → { attr: {o, t} }
+  var origTitle = null;
+
+  function norm(s) { return String(s).replace(/\s+/g, ' ').trim(); }
+  function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function custom() {
+    try { return (typeof appState !== 'undefined' && appState && appState.i18n && appState.i18n.en) || null; } catch (e) { return null; }
+  }
+
+  // ── Κανόνες για κείμενα που έχουν αριθμούς, ημερομηνίες, μονάδες ──
+  function units(s) {
+    return String(s).replace(/(\d)\s*εκ\./g, '$1 cm').replace(/(\d)\s*τ\.μ\./g, '$1 sq m').replace(/(\d)\s*μ\./g, '$1 m').replace(/(\d),(\d)/g, '$1.$2');   // 2,5 → 2.5
+  }
+  function byRule(n, raw) {
+    var m, t;
+    if ((m = /^Διαστάσεις: (.+)$/.exec(n))) { t = units(m[1]); return GREEK.test(t) ? null : 'Dimensions: ' + t; }
+    if ((m = /^Μέγεθος έργου: (.+)$/.exec(n))) { t = units(m[1]); return GREEK.test(t) ? null : 'Artwork size: ' + t; }
+    if ((m = /^Στάδιο (\d+) από (\d+)$/.exec(n))) return 'Stage ' + m[1] + ' of ' + m[2];
+    if ((m = /^Δείτε όλες τις ενημερώσεις \((\d+)\)$/.exec(n))) return 'See all updates (' + m[1] + ')';
+    if ((m = /^(\d{1,2}) (\S+) (\d{4})$/.exec(n)) && has(MONTHS, m[2])) return m[1] + ' ' + MONTHS[m[2]] + ' ' + m[3];
+    // μόνο αριθμοί και μονάδες, π.χ. «30 x 40 εκ.» ή «30 x 40 εκ. • 420 €»
+    if (/\d\s*(εκ\.|μ\.|τ\.μ\.)/.test(n)) { t = units(n); if (!GREEK.test(t)) return t; }
+    // ωράριο γραμμένο σε ελεύθερο κείμενο
+    if (/Δευτέρα|Τρίτη|Τετάρτη|Πέμπτη|Παρασκευή|Σάββατο|Κυριακή/.test(n)) {
+      t = String(raw).trim();
+      HOURS_WORDS.forEach(function (p) { t = t.replace(p[0], p[1]); });
+      t = capLines(t);
+      if (!GREEK.test(t)) return t;
+    }
+    return null;
+  }
+
+  function builtin(n, raw) {
+    if (has(DICT, n)) return DICT[n];
+    return byRule(n, raw == null ? n : raw);
+  }
+  function lookup(n, raw) {
+    var c = custom();
+    if (c && has(c, n) && String(c[n]).trim()) return String(c[n]).trim();
+    return builtin(n, raw);
+  }
+  // Επιστρέφει το αγγλικό κείμενο (με τα ίδια κενά στην αρχή/τέλος) ή null αν δεν υπάρχει μετάφραση
+  function translate(raw) {
+    if (!raw || !GREEK.test(raw)) return null;
+    var t = lookup(norm(raw), raw);
+    if (t == null) return null;
+    return /^\s*/.exec(raw)[0] + t + /\s*$/.exec(raw)[0];
+  }
+
+  // ── Εφαρμογή στο DOM ──
+  function inSkip(el) { return !el || (el.closest && el.closest(SKIP)); }
+
+  function doText(node) {
+    var raw = node.nodeValue;
+    if (!raw || !GREEK.test(raw) || inSkip(node.parentElement)) return;
+    var t = translate(raw);
+    if (t == null || t === raw) return;
+    origText.set(node, { o: raw, t: t });
+    node.nodeValue = t;
+  }
+  function doAttr(el, a) {
+    var v = el.getAttribute(a);
+    if (!v || !GREEK.test(v) || inSkip(el)) return;
+    var t = translate(v);
+    if (t == null || t === v) return;
+    var rec = origAttr.get(el) || {};
+    rec[a] = { o: v, t: t };
+    origAttr.set(el, rec);
+    el.setAttribute(a, t);
+  }
+  var ATTR_SEL = '[placeholder],[title],[aria-label],[alt]';
+  function translateTree(root) {
+    if (!root) return;
+    if (root.nodeType === 3) { doText(root); return; }
+    if (root.nodeType !== 1 || inSkip(root)) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n, list = [];
+    while ((n = w.nextNode())) list.push(n);
+    list.forEach(doText);
+    var els = root.querySelectorAll ? [].slice.call(root.querySelectorAll(ATTR_SEL)) : [];
+    if (root.matches && root.matches(ATTR_SEL)) els.push(root);
+    els.forEach(function (el) { ATTRS.forEach(function (a) { if (el.hasAttribute(a)) doAttr(el, a); }); });
+  }
+  function restoreTree(root) {
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n, list = [];
+    while ((n = w.nextNode())) list.push(n);
+    list.forEach(function (node) {
+      var rec = origText.get(node);
+      if (rec && node.nodeValue === rec.t) node.nodeValue = rec.o;
+      origText.delete(node);
+    });
+    [].slice.call(root.querySelectorAll(ATTR_SEL)).forEach(function (el) {
+      var rec = origAttr.get(el);
+      if (!rec) return;
+      Object.keys(rec).forEach(function (a) { if (el.getAttribute(a) === rec[a].t) el.setAttribute(a, rec[a].o); });
+      origAttr.delete(el);
+    });
+  }
+  function translateTitle() {
+    if (origTitle === null) origTitle = document.title;
+    var t = translate(origTitle);
+    if (t) document.title = t;
+  }
+  function restoreTitle() { if (origTitle !== null) { document.title = origTitle; } }
+
+  // ── Παρακολούθηση: ό,τι ζωγραφίζει το site μετά (έργα, παράθυρα, μηνύματα) μεταφράζεται αμέσως ──
+  var mo = null;
+  function observe() {
+    if (mo) mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  }
+  if (typeof MutationObserver === 'function') {
+    mo = new MutationObserver(function (records) {
+      if (lang !== 'en') return;
+      mo.disconnect();
+      try {
+        records.forEach(function (r) {
+          if (r.type === 'childList') [].forEach.call(r.addedNodes, translateTree);
+          else if (r.type === 'characterData') doText(r.target);
+          else if (r.type === 'attributes' && r.target.nodeType === 1) doAttr(r.target, r.attributeName);
+        });
+      } catch (e) { console.error(e); }
+      observe();
+    });
+  }
+  function reapply() {   // ξανά από την αρχή (π.χ. μετά από αλλαγή στις μεταφράσεις του admin)
+    if (mo) mo.disconnect();
+    restoreTree(document.body);
+    if (lang === 'en') { translateTree(document.body); translateTitle(); observe(); } else restoreTitle();
+  }
+
+  function setLang(l) {
+    l = l === 'en' ? 'en' : 'el';
+    if (l === lang && l === 'el' && !document.getElementById('lang-toggle')) { /* πρώτη εκκίνηση */ }
+    lang = l;
+    try { localStorage.setItem(LS_KEY, l); } catch (e) {}
+    document.documentElement.lang = l;
+    if (mo) mo.disconnect();
+    if (l === 'en') { translateTree(document.body); translateTitle(); observe(); }
+    else { restoreTree(document.body); restoreTitle(); }
+    updateToggle();
+  }
+
+  // ── Κουμπί EL/EN στην κεφαλίδα ──
+  function updateToggle() {
+    var b = document.getElementById('lang-toggle');
+    if (!b) return;
+    document.getElementById('lang-toggle-label').textContent = lang === 'en' ? 'EL' : 'EN';
+    b.setAttribute('aria-label', lang === 'en' ? 'Αλλαγή σε Ελληνικά' : 'Switch to English');
+    b.setAttribute('title', lang === 'en' ? 'Ελληνικά' : 'English');
+  }
+  function addToggle() {
+    if (document.getElementById('lang-toggle')) return;
+    var b = document.createElement('button');
+    b.id = 'lang-toggle';
+    b.type = 'button';
+    b.setAttribute('data-no-i18n', '');
+    b.className = 'inline-flex items-center gap-1.5 bg-byz-vellum border border-byz-goldDark/60 text-byz-ink px-2.5 py-2 rounded-lg text-xs font-bold hover:bg-byz-crimson hover:text-byz-parchment transition cursor-pointer';
+    b.innerHTML = '<i class="fa-solid fa-globe text-[11px] text-byz-goldDark"></i><span id="lang-toggle-label">EN</span>';
+    b.addEventListener('click', function () { setLang(lang === 'en' ? 'el' : 'en'); });
+    var anchor = document.getElementById('header-admin-btn');
+    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(b, anchor);
+    else {   // αν αλλάξει η κεφαλίδα: κουμπί στη γωνία
+      b.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:60';
+      document.body.appendChild(b);
+    }
+    updateToggle();
+  }
+
+  // ── Όταν πατιέται «Δες την εικόνα/Εκδήλωση ενδιαφέροντος», το μήνυμα στη φόρμα γράφεται στη γλώσσα του επισκέπτη ──
+  function wrapPrefill() {
+    if (typeof window.prefillCommission !== 'function' || window.prefillCommission.__lang) return;
+    var orig = window.prefillCommission;
+    var wrapped = function (title) {
+      var r = orig.apply(this, arguments);
+      try {
+        if (lang === 'en') {
+          var ta = document.getElementById('comm-notes');
+          if (ta && /^Ενδιαφέρομαι για το έργο: «/.test(ta.value)) {
+            var tt = lookup(norm(title), title);
+            ta.value = 'I am interested in the work: “' + (tt || title) + '”. Please let me know about its availability or the time needed to paint it.';
+          }
+        }
+      } catch (e) { console.error(e); }
+      return r;
+    };
+    wrapped.__lang = true;
+    window.prefillCommission = wrapped;
+  }
+
+  // ── Admin: καρτέλα «Αγγλικά» (μόνο ο κάτοχος τη βλέπει) ──
+  var GROUPS = { settings: 'Στοιχεία εργαστηρίου', hero: 'Αρχική σελίδα', featuredWork: 'Έργο σε εξέλιξη', artworks: 'Έργα (Eshop)',
+                 exhibition: 'Έκθεση έργων', diary: 'Ημερολόγιο έργου', craftStages: 'Στάδια τεχνικής', about: 'Ποιος είμαι' };
+  var SKIP_KEYS = { id: 1, image: 1, photo: 1, payLink: 1, date: 1, pin: 1, email: 1, phone: 1, inquiries: 1, i18n: 1, contentVersion: 1, url: 1, link: 1, openHours: 1 };
+
+  function walk(v, path, out) {
+    if (typeof v === 'string') { if (GREEK.test(v)) out.push({ text: v, group: GROUPS[path[0]] || 'Άλλα' }); return; }
+    if (Array.isArray(v)) { v.forEach(function (x, i) { walk(x, path.concat(i), out); }); return; }
+    if (v && typeof v === 'object') Object.keys(v).forEach(function (k) { if (!SKIP_KEYS[k]) walk(v[k], path.concat(k), out); });
+  }
+  function collectItems() {
+    var raw = [];
+    try { walk(appState, [], raw); } catch (e) {}
+    // και ό,τι ελληνικό κείμενο φαίνεται στη σελίδα και δεν έχει μετάφραση (π.χ. αν άλλαξες κείμενο στο index.html)
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) {
+      var el = n.parentElement;
+      if (!GREEK.test(n.nodeValue.replace(BRAND, '')) || inSkip(el) || !el.closest) continue;
+      // όχι: η καρτέλα αυτή, τα μηνύματα (toast), τα κουμπιά και οι υποδείξεις του admin μέσα στη σελίδα
+      if (el.closest('#admin-tab-english,#toast-container,[onclick*="openAdminDrawer"]') || /Πατήστε «/.test(n.nodeValue)) continue;
+      raw.push({ text: n.nodeValue, group: 'Κείμενα της σελίδας' });
+    }
+    var seen = {}, items = [];
+    raw.forEach(function (r) {
+      var key = norm(r.text);
+      if (!key || seen[key] || !GREEK.test(key)) return;
+      seen[key] = true;
+      var c = custom(), isCustom = !!(c && has(c, key) && String(c[key]).trim());
+      var b = builtin(key, r.text);
+      items.push({ key: key, group: r.group, en: isCustom ? String(c[key]).trim() : (b || ''), state: isCustom ? 'custom' : (b ? 'builtin' : 'missing') });
+    });
+    var rank = { missing: 0, custom: 1, builtin: 2 };
+    items.sort(function (a, b) { return rank[a.state] - rank[b.state]; });
+    return items;
+  }
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+  function renderAdminTab(keepFilter) {
+    var host = document.getElementById('admin-tab-english');
+    if (!host) return;
+    var showAll = keepFilter ? !!(document.getElementById('en-show-all') || {}).checked : false;
+    var items = collectItems();
+    var missing = items.filter(function (i) { return i.state === 'missing'; }).length;
+    var shown = items.filter(function (i) { return showAll || i.state !== 'builtin'; });
+    var html =
+      '<div class="bg-white border border-byz-gold rounded-2xl p-5 space-y-4">' +
+        '<h3 class="font-bold text-sm uppercase text-byz-crimson">Αγγλική έκδοση του site</h3>' +
+        '<p class="text-xs text-byz-umber">Τα έτοιμα κείμενα του site (μενού, κουμπιά, όροι, φόρμα) μεταφράζονται αυτόματα. Εδώ γράφεις τα αγγλικά για ό,τι έχεις γράψει εσύ: τίτλους, περιγραφές, ημερολόγιο, στάδια. Ό,τι μείνει χωρίς αγγλικά εμφανίζεται στα ελληνικά.</p>' +
+        '<div class="flex flex-wrap items-center gap-3 text-xs">' +
+          '<span class="font-bold ' + (missing ? 'text-amber-700' : 'text-emerald-700') + '">' + (missing ? '⚠ Λείπουν αγγλικά σε ' + missing + ' κείμενα' : '✓ Όλα τα κείμενα έχουν αγγλικά') + '</span>' +
+          '<label class="flex items-center gap-1.5"><input type="checkbox" id="en-show-all"' + (showAll ? ' checked' : '') + '> Δείξε και τα έτοιμα</label>' +
+        '</div>' +
+        '<div id="en-rows" class="space-y-3">';
+    if (!shown.length) html += '<p class="text-sm text-byz-umber">Δεν υπάρχουν κείμενα για μετάφραση.</p>';
+    shown.forEach(function (it, idx) {
+      html +=
+        '<div class="border border-byz-gold/40 rounded-xl p-3 space-y-1.5" data-key="' + esc(it.key) + '" data-orig="' + esc(it.en) + '">' +
+          '<div class="flex items-center justify-between gap-2 text-[11px] font-bold uppercase text-byz-goldDark"><span>' + esc(it.group) + '</span><span>' +
+            (it.state === 'missing' ? '<span class="text-amber-700">λείπει</span>' : it.state === 'custom' ? '<span class="text-byz-crimson">δικό σου</span>' : '<span class="text-emerald-700">έτοιμο</span>') + '</span></div>' +
+          '<p class="text-sm text-byz-ink whitespace-pre-line">' + esc(it.key) + '</p>' +
+          '<textarea id="en-in-' + idx + '" rows="' + Math.min(6, Math.max(2, Math.ceil(it.key.length / 70))) + '" placeholder="English…" class="w-full px-3 py-2 border border-byz-goldDark/50 rounded-lg text-sm bg-white">' + esc(it.en) + '</textarea>' +
+        '</div>';
+    });
+    html += '</div>' +
+        '<button type="button" id="en-save" class="w-full bg-byz-crimson text-byz-parchment border border-byz-gold py-3 rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-byz-porphyry transition cursor-pointer">Αποθήκευση αγγλικών</button>' +
+        '<p class="text-[11px] text-byz-umber">Μετά την αποθήκευση πάτα «Εξαγωγή για δημοσίευση (content.js)» στις Ρυθμίσεις, ώστε τα αγγλικά να φαίνονται και στο διαδίκτυο.</p>' +
+      '</div>';
+    host.innerHTML = html;
+    document.getElementById('en-show-all').addEventListener('change', function () { renderAdminTab(true); });
+    document.getElementById('en-save').addEventListener('click', saveAdminTab);
+  }
+
+  function saveAdminTab() {
+    var c = {}, old = custom();
+    if (old) Object.keys(old).forEach(function (k) { c[k] = old[k]; });
+    [].forEach.call(document.querySelectorAll('#en-rows [data-key]'), function (row) {
+      var key = row.getAttribute('data-key'), val = row.querySelector('textarea').value.trim();
+      if (val === row.getAttribute('data-orig')) return;               // δεν το άγγιξε: μένει όπως ήταν
+      if (!val || val === builtin(key, key)) delete c[key]; else c[key] = val;
+    });
+    if (!appState.i18n || typeof appState.i18n !== 'object') appState.i18n = {};
+    appState.i18n.en = c;
+    persistState();
+    reapply();
+    renderAdminTab(true);
+    showToast('Τα αγγλικά κείμενα αποθηκεύτηκαν.');
+  }
+
+  function addAdminTab() {
+    if (document.getElementById('admin-tab-english')) return;
+    var ref = document.getElementById('tab-btn-settings'), pane = document.getElementById('admin-tab-settings');
+    if (!ref || !pane) return;
+    var btn = document.createElement('button');
+    btn.id = 'tab-btn-english';
+    btn.type = 'button';
+    btn.className = ref.className;
+    btn.className = btn.className.replace(/border-byz-crimson|bg-byz-parchment|text-byz-crimson/g, '').replace(/\s+/g, ' ');
+    if (!/border-transparent/.test(btn.className)) btn.className += ' border-transparent text-byz-umber';
+    btn.innerHTML = '<i class="fa-solid fa-language mr-2"></i> Αγγλικά';
+    btn.addEventListener('click', function () { switchAdminTab('english'); renderAdminTab(false); });
+    ref.parentNode.insertBefore(btn, ref.nextSibling);
+    var tab = document.createElement('div');
+    tab.id = 'admin-tab-english';
+    tab.className = 'admin-tab-content hidden space-y-6';
+    pane.parentNode.insertBefore(tab, pane.nextSibling);
+  }
+
+  function start() {
+    try {
+      addToggle();
+      addAdminTab();
+      wrapPrefill();
+      var q = '';
+      try { q = new URLSearchParams(location.search).get('lang') || ''; } catch (e) {}
+      var saved = '';
+      try { saved = localStorage.getItem(LS_KEY) || ''; } catch (e) {}
+      if (q === 'en' || q === 'el') setLang(q);                       // ?lang=en ή ?lang=el: ισχύει και αποθηκεύεται
+      else if (saved === 'en') setLang('en');
+      else { document.documentElement.lang = 'el'; updateToggle(); }
+    } catch (e) { console.error(e); }
+  }
+
+  window.__langEn = { setLang: setLang, get lang() { return lang; }, translate: translate, reapply: reapply, items: collectItems };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+<script>
+// Δια Χειρός: έτοιμες απαντήσεις στα αιτήματα. Φαίνεται μόνο μέσα στο admin, στην καρτέλα «Αιτήματα».
+(function () {
+  'use strict';
+  if (window.__replyBlock) return;
+  window.__replyBlock = true;
+
+  var TPL_KEY = 'diacheiros_reply_tpl_v1', DONE_KEY = 'diacheiros_replied_v1';
+  var GREEK = /[Ͱ-Ͽἀ-῿]/g;
+  var TOKENS = ['όνομα', 'έργο', 'τύπος', 'διαστάσεις', 'διεύθυνση', 'ωράριο', 'τηλέφωνο', 'email'];
+  var TYPE_EN = {
+    'Φορητή Εικόνα': 'portable icon',
+    'Τοιχογραφία Ιερού Ναού': 'church wall painting',
+    'Τοιχογραφία Ιερού Ναού / Παρεκκλησίου': 'church or chapel wall painting',
+    'Γεντέκι-Διβάμβουλα': 'Genteki-Divamboula',
+    'Επιγονάτια': 'epigonatia'
+  };
+  var SIGN_EL = 'Με εκτίμηση,\nΕργαστήριο Βυζαντινής Αγιογραφίας «Δια Χειρός»\n{τηλέφωνο}';
+  var SIGN_EN = 'Kind regards,\nByzantine Iconography Workshop “Δια Χειρός”\n{τηλέφωνο}';
+
+  // ── Έτοιμα πρότυπα. {όνομα} κ.λπ. συμπληρώνονται αυτόματα. Ό,τι είναι μέσα σε [[ ]] φεύγει αν λείπει κάποιο στοιχείο ──
+  function defaults() {
+    return {
+      el: [
+        { id: 'el_thanks', title: 'Ευχαριστώ για το αίτημα', text: 'Γεια σας, {όνομα}.\n\nΣας ευχαριστούμε για το ενδιαφέρον σας[[ για το έργο «{έργο}»]]. Λάβαμε το αίτημά σας και θα επικοινωνήσουμε μαζί σας εντός 24 ωρών.\n\n' + SIGN_EL },
+        { id: 'el_available', title: 'Το έργο είναι διαθέσιμο', text: 'Γεια σας, {όνομα}.\n\n[[Το έργο «{έργο}» είναι διαθέσιμο αυτή τη στιγμή. ]]Αν θέλετε, σας στέλνω περισσότερες φωτογραφίες και σας ενημερώνω για τον τρόπο παράδοσης και πληρωμής.\n\n' + SIGN_EL },
+        { id: 'el_commission', title: 'Στοιχεία για παραγγελία', text: 'Γεια σας, {όνομα}.\n\nΣας ευχαριστούμε για το αίτημά σας για {τύπος}[[ (διαστάσεις: {διαστάσεις})]]. Για να σας δώσουμε τιμή και χρόνο παράδοσης, χρειαζόμαστε λίγα στοιχεία:\n- το θέμα ή ο άγιος που θέλετε\n- πού θα τοποθετηθεί\n- αν προτιμάτε κάποιο ύφος (π.χ. Κρητική ή Μακεδονική Σχολή)\n- πότε το χρειάζεστε\n\nΑν μπορείτε, στείλτε και μια φωτογραφία του χώρου.\n\n' + SIGN_EL },
+        { id: 'el_visit', title: 'Ραντεβού στο εργαστήριο', text: 'Γεια σας, {όνομα}.\n\nΜπορείτε να περάσετε από το εργαστήριο:\n{διεύθυνση}\n\nΩράριο:\n{ωράριο}\n\nΠείτε μου ποια μέρα και ώρα σας βολεύει και θα το κανονίσουμε.\n\n' + SIGN_EL },
+        { id: 'el_survey', title: 'Αυτοψία για τοιχογραφία', text: 'Γεια σας, {όνομα}.\n\nΓια τοιχογραφία χρειάζεται πρώτα αυτοψία στον χώρο, ώστε να δούμε τις επιφάνειες και να σας δώσουμε σωστή προσφορά. Πείτε μου σε ποια περιοχή βρίσκεται ο ναός[[ (διαστάσεις που αναφέρατε: {διαστάσεις})]] και πότε σας βολεύει να τον επισκεφθούμε.\n\n' + SIGN_EL }
+      ],
+      en: [
+        { id: 'en_thanks', title: 'Thank you for your enquiry', text: 'Hello {όνομα},\n\nThank you for your interest[[ in “{έργο}”]]. We have received your enquiry and will get back to you within 24 hours.\n\n' + SIGN_EN },
+        { id: 'en_available', title: 'The work is available', text: 'Hello {όνομα},\n\n[[“{έργο}” is currently available. ]]If you like, I can send more photos and let you know how delivery and payment work.\n\n' + SIGN_EN },
+        { id: 'en_commission', title: 'Details for a commission', text: 'Hello {όνομα},\n\nThank you for your request for a {τύπος}[[ (size: {διαστάσεις})]]. To give you a price and a delivery time, we need a few details:\n- the subject or saint you have in mind\n- where it will be placed\n- any preferred style (for example the Cretan or Macedonian School)\n- when you need it\n\nA photo of the space would also help.\n\n' + SIGN_EN },
+        { id: 'en_visit', title: 'Visit the workshop', text: 'Hello {όνομα},\n\nYou are welcome to visit the workshop:\n{διεύθυνση}\n\nOpening hours:\n{ωράριο}\n\nTell me which day and time suits you and we will arrange it.\n\n' + SIGN_EN },
+        { id: 'en_survey', title: 'Site visit for a wall painting', text: 'Hello {όνομα},\n\nFor a wall painting we first need to visit the site, so that we can see the surfaces and give you an accurate offer. Please tell me where the church is located[[ (the size you mentioned: {διαστάσεις})]] and when a visit would suit you.\n\n' + SIGN_EN }
+      ]
+    };
+  }
+
+  // ── Αποθήκευση (μόνο σε αυτόν τον browser, δεν μπαίνει στο content.js) ──
+  function readJSON(k, fb) { try { var v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : fb; } catch (e) { return fb; } }
+  function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  function cleanTpl(t) { return { id: String(t && t.id || ('c_' + Date.now())), title: String(t && t.title || ''), text: String(t && t.text || '') }; }
+  function getTpls(lang) {
+    var s = readJSON(TPL_KEY, null), l = s && Array.isArray(s[lang]) ? s[lang].map(cleanTpl) : [];
+    return l.length ? l : defaults()[lang];
+  }
+  function saveTpls(lang, list) {
+    var s = readJSON(TPL_KEY, {});
+    if (Array.isArray(s)) s = {};
+    s[lang] = list.map(cleanTpl);
+    return writeJSON(TPL_KEY, s);
+  }
+  function getDone() { return readJSON(DONE_KEY, {}); }
+  function setDone(id, on) { var d = getDone(); if (on) d[id] = new Date().toISOString(); else delete d[id]; writeJSON(DONE_KEY, d); }
+
+  // ── Στοιχεία του αιτήματος → τιμές για τα πρότυπα ──
+  function count(re, s) { return (String(s).match(re) || []).length; }
+  function guessLang(inq) {
+    var t = (inq.notes || '') + ' ' + (inq.name || '');
+    return count(/[A-Za-z]/g, t) > count(GREEK, t) ? 'en' : 'el';
+  }
+  function extractTitle(notes) {
+    var m = /(?:Ενδιαφέρομαι για το έργο:|I am interested in the work:)\s*[«“"]([^»”"]+)[»”"]/.exec(notes || '');
+    return m ? m[1].trim() : '';
+  }
+  function trEn(s) {   // χρησιμοποιεί τη μετάφραση της αγγλικής έκδοσης, αν υπάρχει
+    try { var t = window.__langEn && window.__langEn.translate && window.__langEn.translate(s); return t ? String(t).trim() : s; } catch (e) { return s; }
+  }
+  function unitsEn(s) {
+    return String(s).replace(/(\d)\s*εκ\./g, '$1 cm').replace(/(\d)\s*τ\.μ\./g, '$1 sq m').replace(/(\d)\s*μ\./g, '$1 m').replace(/(\d),(\d)/g, '$1.$2');
+  }
+  function values(inq, lang) {
+    var S = (typeof appState !== 'undefined' && appState && appState.settings) || {}, en = lang === 'en';
+    var dims = inq.dimensions && inq.dimensions !== 'Δεν ορίστηκαν' ? String(inq.dimensions) : '';
+    var title = extractTitle(inq.notes), type = String(inq.type || '');
+    return {
+      'όνομα': String(inq.name || ''),
+      'έργο': en && title ? trEn(title) : title,
+      'τύπος': (en ? (TYPE_EN[type] || trEn(type)) : type).toLocaleLowerCase(en ? 'en' : 'el'),
+      'διαστάσεις': en ? unitsEn(dims) : dims,
+      'διεύθυνση': en ? trEn(S.address || '') : String(S.address || ''),
+      'ωράριο': en ? trEn(S.hours || '') : String(S.hours || ''),
+      'τηλέφωνο': String(S.phone || ''),
+      'email': String(S.email || '')
+    };
+  }
+  function fill(text, vals) {
+    var out = String(text).replace(/\[\[([\s\S]*?)\]\]/g, function (m, inner) {
+      var ok = true;
+      inner.replace(/\{([^{}]+)\}/g, function (mm, k) { if (Object.prototype.hasOwnProperty.call(vals, k) && !vals[k]) ok = false; return mm; });
+      return ok ? inner : '';
+    });
+    out = out.replace(/\{([^{}]+)\}/g, function (m, k) { return Object.prototype.hasOwnProperty.call(vals, k) ? vals[k] : m; });
+    return out.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  // ── Αριθμός για WhatsApp: μόνο ψηφία, με κωδικό χώρας ──
+  function waNumber(phone) {
+    var raw = String(phone || '').split(/[\/,;]| ή /)[0].trim(), d = raw.replace(/\D/g, '');
+    if (!d) return '';
+    if (raw.charAt(0) === '+') return d;
+    if (d.indexOf('00') === 0) return d.slice(2);
+    if (d.length === 10) return '30' + d;
+    return d;
+  }
+
+  // ── Μικρά εργαλεία ──
+  function h(tag, cls, text, attrs) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    return e;
+  }
+  function icon(btn, fa, label) { btn.innerHTML = '<i class="' + fa + ' mr-1.5"></i>'; btn.appendChild(document.createTextNode(label)); return btn; }
+  function say(msg, type) { try { if (typeof showToast === 'function') { showToast(msg, type); return; } } catch (e) {} }
+  function copyText(text, done) {
+    function fb() {
+      var t = h('textarea'); t.value = text; t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+      document.body.appendChild(t); t.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+      t.remove(); done(ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, fb); else fb();
+  }
+  function openUrl(u, newTab) {
+    var a = h('a'); a.href = u; if (newTab) { a.target = '_blank'; a.rel = 'noopener'; }
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  var BTN = 'px-3 py-1.5 rounded-lg text-xs font-bold border border-byz-gold bg-byz-vellum text-byz-ink hover:bg-byz-gold hover:text-byz-porphyry transition cursor-pointer';
+  var BTN_MAIN = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-byz-crimson text-byz-parchment border border-byz-gold hover:bg-byz-porphyry transition cursor-pointer';
+  var SEG_ON = 'px-3 py-1.5 text-xs font-bold bg-byz-crimson text-byz-parchment cursor-pointer';
+  var SEG_OFF = 'px-3 py-1.5 text-xs font-bold bg-white text-byz-ink hover:bg-byz-vellum cursor-pointer';
+  var FIELD = 'w-full px-3 py-2 border border-byz-goldDark/50 rounded-lg text-sm bg-white';
+
+  // ── Το πλαίσιο απάντησης μέσα σε κάθε αίτημα ──
+  function build(inq) {
+    var st = { lang: guessLang(inq), tpl: '' }, lastTa = null;
+    var wrap = h('div', 'rb-wrap space-y-3 pt-3 border-t border-byz-gold/30');
+    var bar = h('div', 'flex flex-wrap items-center gap-3');
+    var openBtn = icon(h('button', BTN_MAIN, null, { type: 'button', 'aria-expanded': 'false' }), 'fa-solid fa-reply', 'Απάντηση');
+    var badge = h('span', 'text-[11px] font-bold text-emerald-700');
+    bar.appendChild(openBtn); bar.appendChild(badge);
+    var panel = h('div', 'hidden space-y-3');
+
+    // γλώσσα + πρότυπο
+    var row1 = h('div', 'flex flex-wrap items-center gap-2');
+    var seg = h('div', 'inline-flex rounded-lg overflow-hidden border border-byz-gold');
+    var segEl = h('button', SEG_ON, 'Ελληνικά', { type: 'button' }), segEn = h('button', SEG_OFF, 'English', { type: 'button' });
+    seg.appendChild(segEl); seg.appendChild(segEn);
+    var sel = h('select', 'px-2.5 py-1.5 border border-byz-goldDark/50 rounded-lg text-xs bg-white min-w-0 max-w-full', null, { 'aria-label': 'Πρότυπο απάντησης' });
+    row1.appendChild(seg); row1.appendChild(sel);
+
+    var ta = h('textarea', FIELD, null, { rows: '10', 'aria-label': 'Κείμενο απάντησης' });
+    var row2 = h('div', 'flex flex-wrap items-center gap-2');
+    var copyBtn = icon(h('button', BTN_MAIN, null, { type: 'button' }), 'fa-solid fa-copy', 'Αντιγραφή');
+    var waBtn = icon(h('button', BTN, null, { type: 'button' }), 'fa-brands fa-whatsapp', 'WhatsApp');
+    var mailBtn = icon(h('button', BTN, null, { type: 'button' }), 'fa-solid fa-envelope', 'Email');
+    var doneBtn = h('button', BTN, '', { type: 'button' });
+    row2.appendChild(copyBtn); row2.appendChild(waBtn); row2.appendChild(mailBtn); row2.appendChild(doneBtn);
+    var hint = h('p', 'text-[11px] text-byz-umber');
+    var editToggle = h('button', 'text-xs font-bold text-byz-umber hover:text-byz-crimson underline cursor-pointer', 'Επεξεργασία προτύπων', { type: 'button' });
+    var editor = h('div', 'hidden space-y-3 border border-byz-gold/50 rounded-xl p-3 bg-byz-parchment/60');
+
+    panel.appendChild(row1); panel.appendChild(ta); panel.appendChild(row2); panel.appendChild(hint); panel.appendChild(editToggle); panel.appendChild(editor);
+    wrap.appendChild(bar); wrap.appendChild(panel);
+
+    function renderSel() {
+      var list = getTpls(st.lang);
+      sel.innerHTML = '';
+      list.forEach(function (t) { var o = h('option', null, t.title || '(χωρίς τίτλο)'); o.value = t.id; sel.appendChild(o); });
+      if (!list.some(function (t) { return t.id === st.tpl; })) st.tpl = list[0].id;
+      sel.value = st.tpl;
+    }
+    function renderText() {
+      var t = getTpls(st.lang).filter(function (x) { return x.id === st.tpl; })[0];
+      ta.value = t ? fill(t.text, values(inq, st.lang)) : '';
+    }
+    function renderDone() {
+      var at = inq.id ? getDone()[inq.id] : '';
+      badge.textContent = at ? 'Απαντήθηκε ' + new Date(at).toLocaleDateString('el-GR') : '';
+      doneBtn.textContent = at ? 'Αφαίρεση σήμανσης' : 'Σημείωση ως απαντημένο';
+    }
+    function renderChannels() {
+      var n = waNumber(inq.phone);
+      waBtn.classList.toggle('hidden', !n);
+      mailBtn.classList.toggle('hidden', !inq.email);
+      hint.textContent = (n ? 'Το WhatsApp θα ανοίξει προς +' + n + ' (έλεγξε ότι ο αριθμός είναι σωστός). ' : 'Δεν υπάρχει τηλέφωνο για WhatsApp. ')
+        + (inq.email ? 'Το Email ανοίγει το πρόγραμμα αλληλογραφίας σου. ' : '')
+        + 'Αν αλλάξεις γλώσσα ή πρότυπο, το κείμενο ξαναγράφεται.';
+    }
+    function renderLang() {
+      segEl.className = st.lang === 'el' ? SEG_ON : SEG_OFF;
+      segEn.className = st.lang === 'en' ? SEG_ON : SEG_OFF;
+      renderSel(); renderText();
+    }
+
+    // επεξεργασία προτύπων
+    function renderEditor(list) {
+      editor.innerHTML = '';
+      editor.appendChild(h('p', 'text-xs font-extrabold uppercase text-byz-crimson', 'Πρότυπα: ' + (st.lang === 'el' ? 'Ελληνικά' : 'English')));
+      editor.appendChild(h('p', 'text-[11px] text-byz-umber', 'Πάτα ένα από τα παρακάτω για να μπει στο κείμενο που γράφεις. Ό,τι βρίσκεται μέσα σε [[ ]] φεύγει αν λείπει κάποιο στοιχείο.'));
+      var chips = h('div', 'flex flex-wrap gap-1.5');
+      TOKENS.forEach(function (k) {
+        var c = h('button', 'px-2 py-0.5 rounded-md text-[11px] font-bold border border-byz-gold bg-white hover:bg-byz-vellum cursor-pointer', '{' + k + '}', { type: 'button' });
+        c.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        c.addEventListener('click', function () {
+          if (!lastTa) { say('Πάτα πρώτα μέσα στο κείμενο ενός προτύπου.', 'error'); return; }
+          lastTa.setRangeText('{' + k + '}', lastTa.selectionStart, lastTa.selectionEnd, 'end');
+          lastTa.dispatchEvent(new Event('input'));
+          lastTa.focus();
+        });
+        chips.appendChild(c);
+      });
+      editor.appendChild(chips);
+      list.forEach(function (t, i) {
+        var box = h('div', 'space-y-2 bg-white border border-byz-gold/40 rounded-lg p-2.5');
+        var ti = h('input', FIELD, null, { type: 'text', 'aria-label': 'Τίτλος προτύπου', placeholder: 'Τίτλος προτύπου' }); ti.value = t.title;
+        var tx = h('textarea', FIELD, null, { rows: '10', 'aria-label': 'Κείμενο προτύπου' }); tx.value = t.text;
+        var del = h('button', 'text-[11px] font-bold text-byz-umber hover:text-byz-crimson underline cursor-pointer', 'Διαγραφή προτύπου', { type: 'button' });
+        ti.addEventListener('input', function () { t.title = ti.value; });
+        tx.addEventListener('input', function () { t.text = tx.value; });
+        tx.addEventListener('focus', function () { lastTa = tx; });
+        del.addEventListener('click', function () { list.splice(i, 1); renderEditor(list); });
+        box.appendChild(ti); box.appendChild(tx); box.appendChild(del);
+        editor.appendChild(box);
+      });
+      var acts = h('div', 'flex flex-wrap items-center gap-2');
+      var add = h('button', BTN, '+ Νέο πρότυπο', { type: 'button' });
+      var save = h('button', BTN_MAIN, 'Αποθήκευση προτύπων', { type: 'button' });
+      var reset = h('button', BTN, 'Επαναφορά αρχικών', { type: 'button' });
+      add.addEventListener('click', function () { list.push({ id: 'c_' + Date.now(), title: 'Νέο πρότυπο', text: '' }); renderEditor(list); });
+      save.addEventListener('click', function () {
+        if (!list.length) { saveTpls(st.lang, defaults()[st.lang]); say('Δεν έμεινε πρότυπο, γύρισαν τα αρχικά.'); }
+        else if (saveTpls(st.lang, list)) say('Τα πρότυπα αποθηκεύτηκαν.');
+        else say('Δεν αποθηκεύτηκαν τα πρότυπα (γέμισε ο χώρος του browser).', 'error');
+        renderSel(); renderText(); renderEditor(getTpls(st.lang));
+      });
+      var armed = false, timer = 0;
+      reset.addEventListener('click', function () {
+        if (!armed) { armed = true; reset.textContent = 'Σίγουρα; Πάτα ξανά'; timer = setTimeout(function () { armed = false; reset.textContent = 'Επαναφορά αρχικών'; }, 3500); return; }
+        clearTimeout(timer); saveTpls(st.lang, defaults()[st.lang]); say('Επανήλθαν τα αρχικά πρότυπα.');
+        renderSel(); renderText(); renderEditor(getTpls(st.lang));
+      });
+      acts.appendChild(add); acts.appendChild(save); acts.appendChild(reset);
+      editor.appendChild(acts);
+    }
+
+    openBtn.addEventListener('click', function () {
+      var show = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !show);
+      openBtn.setAttribute('aria-expanded', show ? 'true' : 'false');
+      if (show) { renderLang(); renderChannels(); }
+    });
+    segEl.addEventListener('click', function () { st.lang = 'el'; st.tpl = ''; renderLang(); if (!editor.classList.contains('hidden')) renderEditor(getTpls(st.lang)); });
+    segEn.addEventListener('click', function () { st.lang = 'en'; st.tpl = ''; renderLang(); if (!editor.classList.contains('hidden')) renderEditor(getTpls(st.lang)); });
+    sel.addEventListener('change', function () { st.tpl = sel.value; renderText(); });
+    editToggle.addEventListener('click', function () {
+      var show = editor.classList.contains('hidden');
+      editor.classList.toggle('hidden', !show);
+      editToggle.textContent = show ? 'Κλείσιμο επεξεργασίας' : 'Επεξεργασία προτύπων';
+      if (show) renderEditor(getTpls(st.lang));
+    });
+    copyBtn.addEventListener('click', function () {
+      copyText(ta.value, function (ok) { say(ok ? 'Η απάντηση αντιγράφηκε.' : 'Δεν αντιγράφηκε. Επίλεξε το κείμενο και πάτα Cmd+C.', ok ? undefined : 'error'); });
+    });
+    waBtn.addEventListener('click', function () {
+      var n = waNumber(inq.phone);
+      if (n) openUrl('https://wa.me/' + n + '?text=' + encodeURIComponent(ta.value), true);
+    });
+    mailBtn.addEventListener('click', function () {
+      if (!inq.email) return;
+      var subj = st.lang === 'en' ? 'Your enquiry to the workshop “Δια Χειρός”' : 'Το αίτημά σας στο εργαστήριο «Δια Χειρός»';
+      openUrl('mailto:' + encodeURIComponent(inq.email).replace('%40', '@') + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(ta.value), false);
+    });
+    doneBtn.addEventListener('click', function () { if (inq.id) { setDone(inq.id, !getDone()[inq.id]); renderDone(); } });
+
+    renderDone();
+    return wrap;
+  }
+
+  // ── Προσθήκη του πλαισίου σε κάθε αίτημα της λίστας ──
+  function decorate() {
+    var list = document.getElementById('admin-inquiries-list');
+    if (!list || typeof appState === 'undefined' || !appState) return;
+    var cards = [].filter.call(list.children, function (c) { return c.tagName === 'DIV'; });
+    var inqs = appState.inquiries || [];
+    if (!cards.length || cards.length !== inqs.length) return;
+    cards.forEach(function (card, i) { if (!card.querySelector('.rb-wrap')) card.appendChild(build(inqs[i])); });
+  }
+  if (typeof window.renderAdminLists === 'function') {
+    var orig = window.renderAdminLists;
+    window.renderAdminLists = function () {
+      var r = orig.apply(this, arguments);
+      try { decorate(); } catch (e) { console.error(e); }
+      return r;
+    };
+  }
+  try { decorate(); } catch (e) { console.error(e); }
+  window.__replyBlock = { decorate: decorate, fill: fill, values: values, waNumber: waNumber, guessLang: guessLang, extractTitle: extractTitle, getTpls: getTpls, defaults: defaults };
+})();
+</script>
+<script>
+// Δια Χειρός: τα αιτήματα των επισκεπτών στέλνονται στο Firebase και τα βλέπεις από οποιαδήποτε συσκευή, στο admin, στην καρτέλα «Αιτήματα».
+(function () {
+  'use strict';
+  if (window.__fbInq) return;
+  window.__fbInq = true;
+
+  var CFG = {"apiKey":"AIzaSyBFZyIs2lYuzZMFQ0OzwCMM-G3LPpuVn54","authDomain":"diaxeiros-site.firebaseapp.com","projectId":"diaxeiros-site","storageBucket":"diaxeiros-site.firebasestorage.app","messagingSenderId":"865299923274","appId":"1:865299923274:web:1537152231f34b5cb9c1b3"};
+  var SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
+  var COL = 'inquiries';
+  var PEND_KEY = 'diacheiros_fb_pending_v1';
+  var MAX_TRIES = 6, SEND_TIMEOUT = 10000;
+
+  if (!CFG || !CFG.apiKey || !CFG.projectId) { console.warn('Firebase: λείπουν τα στοιχεία σύνδεσης, το site δουλεύει όπως πριν.'); return; }
+
+  // ── Μικρά εργαλεία ──
+  function S(v, n) { return String(v == null ? '' : v).slice(0, n); }
+  function E(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function h(tag, cls, text, attrs) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    if (attrs) Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+    return e;
+  }
+  function isEn() {
+    try { if (window.__langEn && typeof window.__langEn.lang === 'string') return window.__langEn.lang === 'en'; } catch (e) {}
+    try { return localStorage.getItem('diacheiros_lang') === 'en'; } catch (e) { return false; }
+  }
+  function T(el, en) { return isEn() ? en : el; }
+  function withTimeout(p, ms) {
+    return new Promise(function (res, rej) {
+      var t = setTimeout(function () { rej(new Error('timeout')); }, ms);
+      p.then(function (v) { clearTimeout(t); res(v); }, function (e) { clearTimeout(t); rej(e); });
+    });
+  }
+
+  // ── Φόρτωση του Firebase (μόνο όταν χρειάζεται) ──
+  var app = null, db = null, fs = null, auth = null, au = null, readyP = null, authP = null;
+  function ensure() {
+    if (!readyP) {
+      readyP = Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-firestore.js')]).then(function (m) {
+        app = m[0].initializeApp(CFG);
+        fs = m[1];
+        try { db = fs.initializeFirestore(app, { experimentalAutoDetectLongPolling: true }); } catch (e) { db = fs.getFirestore(app); }
+        return true;
+      });
+      readyP.catch(function () { readyP = null; });
+    }
+    return readyP;
+  }
+  function ensureAuth() {
+    if (!authP) {
+      authP = ensure().then(function () { return import(SDK + 'firebase-auth.js'); }).then(function (m) {
+        au = m; auth = m.getAuth(app); return true;
+      });
+      authP.catch(function () { authP = null; });
+    }
+    return authP;
+  }
+
+  // ── Αποστολή αιτήματος ──
+  function toDoc(q) {
+    return {
+      clientId: S(q.id, 60), date: S(q.date, 40), name: S(q.name, 200), phone: S(q.phone, 80), email: S(q.email, 200),
+      type: S(q.type, 200), dimensions: S(q.dimensions, 100), notes: S(q.notes, 5000),
+      createdAt: fs.serverTimestamp()
+    };
+  }
+  function send(q) {
+    return ensure().then(function () {
+      return withTimeout(fs.setDoc(fs.doc(db, COL, S(q.id, 60)), toDoc(q)), SEND_TIMEOUT);
+    });
+  }
+
+  // ── Ουρά για ό,τι δεν πρόλαβε να σταλεί (π.χ. έπεσε το δίκτυο) ──
+  function pend() { try { var a = JSON.parse(localStorage.getItem(PEND_KEY)); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function setPend(a) { try { localStorage.setItem(PEND_KEY, JSON.stringify(a)); } catch (e) {} }
+  function queue(q) { var a = pend().filter(function (x) { return x && x.q && x.q.id !== q.id; }); a.push({ q: q, tries: 1 }); setPend(a); }
+  var flushing = false;
+  function flush() {
+    if (flushing) return;
+    var a = pend().filter(function (x) { return x && x.q && x.q.id; });
+    if (!a.length) return;
+    flushing = true;
+    var chain = Promise.resolve();
+    a.forEach(function (item) {
+      chain = chain.then(function () {
+        return send(item.q).then(function () {
+          setPend(pend().filter(function (x) { return x && x.q && x.q.id !== item.q.id; }));
+        }, function () {
+          var cur = pend().filter(function (x) { return x && x.q; }).map(function (x) { if (x.q.id === item.q.id) x.tries = (x.tries || 0) + 1; return x; });
+          setPend(cur.filter(function (x) { return x.tries <= MAX_TRIES; }));
+        });
+      });
+    });
+    chain.then(function () { flushing = false; }, function () { flushing = false; });
+  }
+
+  // ── Η φόρμα της παραγγελίας: κρατάμε την αρχική λειτουργία και προσθέτουμε την αποστολή ──
+  function wrapSubmit() {
+    var orig = window.submitCommissionForm;
+    if (typeof orig !== 'function') return;
+    window.submitCommissionForm = function () {
+      var toast = window.showToast, before = appState.inquiries[0], ret;
+      window.showToast = function () {};            // η επιτυχία θα εμφανιστεί μόνο όταν ο server επιβεβαιώσει
+      try { ret = orig.apply(this, arguments); } finally { window.showToast = toast; }
+      var q = appState.inquiries[0];
+      if (q && q !== before) {
+        toast(T('Στέλνεται το αίτημά σας…', 'Sending your request…'));
+        send(q).then(function () {
+          setPend(pend().filter(function (x) { return x && x.q && x.q.id !== q.id; }));
+          toast('Το αίτημά σας καταχωρήθηκε! Θα επικοινωνήσουμε σύντομα μαζί σας.');
+        }, function (err) {
+          console.warn('Firebase: δεν στάλθηκε το αίτημα', err);
+          queue(q);
+          toast(T('Το αίτημα αποθηκεύτηκε στη συσκευή σας αλλά δεν έφτασε ακόμα σε εμάς. Θα ξαναδοκιμάσουμε αυτόματα. Αν είναι επείγον, καλέστε μας.',
+                  'Your request is saved on your device but has not reached us yet. We will retry automatically. If it is urgent, please call us.'), 'error');
+        });
+      }
+      return ret;
+    };
+  }
+
+  // ── Admin: σύνδεση και ζωντανή λίστα αιτημάτων ──
+  var panel = null, msgEl = null, formEl = null, outEl = null, whoEl = null;
+  var unsub = null, user = null, wasIn = false, lastDocs = [], first = true, adminStarted = false;
+
+  function status(text, bad) {
+    if (!msgEl) return;
+    msgEl.textContent = text;
+    msgEl.className = 'text-xs font-semibold ' + (bad ? 'text-byz-crimson' : 'text-byz-umber');
+  }
+  function authMsg(err) {
+    var c = err && err.code || '';
+    if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)) return 'Λάθος email ή κωδικός.';
+    if (/invalid-email/.test(c)) return 'Το email δεν είναι σωστό.';
+    if (/too-many-requests/.test(c)) return 'Πολλές προσπάθειες. Περίμενε λίγα λεπτά και ξαναδοκίμασε.';
+    if (/network/.test(c)) return 'Δεν υπάρχει σύνδεση στο ίντερνετ.';
+    if (/operation-not-allowed/.test(c)) return 'Δεν έχει ενεργοποιηθεί η σύνδεση με Email/Password στο Firebase (Authentication → Sign-in method).';
+    return 'Δεν έγινε η σύνδεση (' + (c || 'άγνωστο σφάλμα') + ').';
+  }
+  function showSignedOut() {
+    if (!panel) return;
+    formEl.classList.remove('hidden'); outEl.classList.add('hidden');
+    status('Τα αιτήματα των επισκεπτών φτάνουν στο Firebase. Συνδέσου για να τα δεις από οποιαδήποτε συσκευή.');
+  }
+  function showSignedIn(n) {
+    if (!panel) return;
+    formEl.classList.add('hidden'); outEl.classList.remove('hidden');
+    whoEl.textContent = user && user.email ? user.email : '';
+    status('Συνδεδεμένος. Η λίστα ανανεώνεται ζωντανά από όλες τις συσκευές' + (typeof n === 'number' ? ' (' + n + ' αιτήματα).' : '.'));
+  }
+  function applyList(list) {
+    appState.inquiries = list;
+    try { renderContactInfo(); } catch (e) {}
+    try { renderAdminLists(); } catch (e) {}
+  }
+  function mapDoc(d) {
+    var x = d.data() || {};
+    return { id: S(x.clientId || d.id, 60), date: S(x.date, 40), name: S(x.name, 200), phone: S(x.phone, 80), email: S(x.email, 200), type: S(x.type, 200), dimensions: S(x.dimensions, 100), notes: S(x.notes, 5000) };
+  }
+  function listen() {
+    if (unsub) { unsub(); unsub = null; }
+    first = true;
+    var q = fs.query(fs.collection(db, COL), fs.orderBy('createdAt', 'desc'));
+    unsub = fs.onSnapshot(q, function (snap) {
+      lastDocs = snap.docs;
+      var list = snap.docs.map(mapDoc);
+      if (!first) {
+        snap.docChanges().forEach(function (c) {
+          if (c.type === 'added' && !c.doc.metadata.hasPendingWrites) {
+            try { showToast('Νέο αίτημα από ' + E(S(c.doc.data().name, 60)) + '!'); } catch (e) {}
+          }
+        });
+      }
+      first = false;
+      applyList(list);
+      showSignedIn(list.length);
+    }, function (err) {
+      console.warn('Firebase: σφάλμα ανάγνωσης', err);
+      if (err && err.code === 'permission-denied') status('Ο λογαριασμός δεν έχει δικαίωμα ανάγνωσης. Έλεγξε στο Firestore → Rules ότι το email είναι ακριβώς το ίδιο με του λογαριασμού σου (με μικρά γράμματα) και πάτα Publish.', true);
+      else status('Δεν φορτώθηκαν τα αιτήματα (' + (err && err.code || 'σφάλμα') + ').', true);
+    });
+  }
+  function onUser(u) {
+    user = u;
+    if (u) { wasIn = true; showSignedIn(); listen(); return; }
+    if (unsub) { unsub(); unsub = null; }
+    lastDocs = [];
+    if (wasIn) { wasIn = false; applyList([]); try { persistState(); } catch (e) {} }
+    showSignedOut();
+  }
+  function buildPanel() {
+    var host = document.getElementById('admin-tab-inquiries'), list = document.getElementById('admin-inquiries-list');
+    if (!host || !list || document.getElementById('fbx-panel')) return;
+    panel = h('div', 'border border-byz-gold rounded-xl p-3 bg-byz-parchment/60 space-y-2', null, { id: 'fbx-panel' });
+    msgEl = h('p', 'text-xs font-semibold text-byz-umber', 'Φόρτωση του Firebase…');
+
+    formEl = h('form', 'hidden', null, { autocomplete: 'on' });
+    var frow = h('div', 'flex flex-wrap items-center gap-2');
+    var FIELD = 'px-3 py-1.5 border border-byz-goldDark/50 rounded-lg text-xs bg-white min-w-0 flex-1';
+    var em = h('input', FIELD, null, { type: 'email', name: 'email', autocomplete: 'username', placeholder: 'Email', 'aria-label': 'Email', required: 'required' });
+    var pw = h('input', FIELD, null, { type: 'password', name: 'password', autocomplete: 'current-password', placeholder: 'Κωδικός', 'aria-label': 'Κωδικός', required: 'required' });
+    var go = h('button', 'px-3 py-1.5 rounded-lg text-xs font-bold bg-byz-crimson text-byz-parchment border border-byz-gold hover:bg-byz-porphyry transition cursor-pointer', 'Σύνδεση', { type: 'submit' });
+    frow.appendChild(em); frow.appendChild(pw); frow.appendChild(go); formEl.appendChild(frow);
+    formEl.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      go.disabled = true; status('Σύνδεση…');
+      ensureAuth().then(function () {
+        return au.signInWithEmailAndPassword(auth, em.value.trim(), pw.value);
+      }).then(function () { pw.value = ''; }, function (err) {
+        status(err && err.message === 'Failed to fetch' ? 'Δεν υπάρχει σύνδεση στο ίντερνετ.' : authMsg(err), true);
+      }).then(function () { go.disabled = false; });
+    });
+
+    outEl = h('div', 'hidden');
+    var orow = h('div', 'flex flex-wrap items-center gap-2');
+    whoEl = h('span', 'text-xs font-bold text-byz-ink');
+    var out = h('button', 'px-3 py-1.5 rounded-lg text-xs font-bold border border-byz-gold bg-byz-vellum text-byz-ink hover:bg-byz-gold hover:text-byz-porphyry transition cursor-pointer', 'Αποσύνδεση', { type: 'button' });
+    out.addEventListener('click', function () { if (auth && au) au.signOut(auth); });
+    orow.appendChild(whoEl); orow.appendChild(out); outEl.appendChild(orow);
+
+    panel.appendChild(msgEl); panel.appendChild(formEl); panel.appendChild(outEl);
+    host.insertBefore(panel, list);
+  }
+  function adminInit() {
+    if (adminStarted) return;
+    adminStarted = true;
+    buildPanel();
+    ensureAuth().then(function () {
+      au.onAuthStateChanged(auth, onUser);
+    }, function (err) {
+      console.warn('Firebase: δεν φορτώθηκε', err);
+      adminStarted = false;
+      status('Δεν φορτώθηκε το Firebase. Έλεγξε τη σύνδεση στο ίντερνετ ή αν κάποιο πρόγραμμα (adblock) κόβει το gstatic.com.', true);
+    });
+  }
+
+  // «Καθαρισμός Όλων»: όταν είσαι συνδεδεμένος σβήνει και από το Firebase (μετά από ερώτηση)
+  function wrapClear() {
+    var orig = window.clearInquiries;
+    if (typeof orig !== 'function') return;
+    window.clearInquiries = function () {
+      if (!user || !fs) return orig.apply(this, arguments);
+      if (!window.confirm('Να διαγραφούν ΟΛΑ τα αιτήματα από το Firebase; Δεν γίνεται επαναφορά.')) return;
+      Promise.all(lastDocs.map(function (d) { return fs.deleteDoc(d.ref); })).then(function () {
+        showToast('Τα αιτήματα καθαρίστηκαν.');
+      }, function (err) {
+        console.warn('Firebase: δεν διαγράφηκαν', err);
+        showToast('Δεν διαγράφηκαν όλα τα αιτήματα. Δοκίμασε ξανά.', 'error');
+      });
+    };
+  }
+
+  // Όποτε ζωγραφίζεται το admin και είσαι μέσα με το PIN, ξεκινά η σύνδεση με το Firebase
+  function wrapRender() {
+    var orig = window.renderAdminLists;
+    if (typeof orig !== 'function') return;
+    window.renderAdminLists = function () {
+      var r = orig.apply(this, arguments);
+      try { if (isAdminLoggedIn) adminInit(); } catch (e) { console.error(e); }
+      return r;
+    };
+  }
+
+  wrapSubmit(); wrapClear(); wrapRender();
+  window.addEventListener('online', flush);
+  function boot() {
+    try { if (isAdminLoggedIn) adminInit(); } catch (e) {}
+    if (pend().length) { ensure().then(flush, function () {}); return; }
+    var box = document.getElementById('commission');   // φορτώνει όταν η φόρμα πλησιάζει στην οθόνη, για να στέλνεται αμέσως
+    if (box && 'IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (ents) {
+        if (ents.some(function (e) { return e.isIntersecting; })) { io.disconnect(); ensure().then(flush, function () {}); }
+      }, { rootMargin: '600px' });
+      io.observe(box);
+    }
+  }
+  if (document.readyState === 'complete') boot(); else window.addEventListener('load', boot);
+
+  window.__fbInq = { send: send, flush: flush, pending: pend };
+})();
+</script>
 </body>
 </html>
